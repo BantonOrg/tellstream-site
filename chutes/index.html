@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Snakes & Ladders: Badmind & Blessings | TellStream</title>
+  <title>Snakes & Ladders | TellStream</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="/ludo/style.css">
   <link rel="stylesheet" href="multiplayer.css?v=20261125-names75">
   <link rel="stylesheet" href="ui-scale.css?v=20261123-1">
   <link rel="stylesheet" href="finish-exit.css">
+  <link rel="stylesheet" href="traditional.css?v=2">
   <script>
     // TellStream access gate: Chutes must be launched from the main Lounge
     // and only by a registered/logged-in TellStream user.
@@ -81,7 +82,7 @@
         </div>
         <div class="chutes-host-spacer">
           
-          <p>Every board is generated fresh when the host starts the game.</p>
+          <p>Roll the dice, climb ladders and slide down snakes. First to reach 100 wins.</p>
         </div>
         <button id="mpCreate" class="btn primary-btn large-btn">Create Room</button>
       </div>
@@ -141,9 +142,10 @@
   <button type="button" class="chutes-radio-toggle" aria-label="Play TellStream radio" title="Play TellStream radio">▶️</button>
   <input type="range" class="chutes-radio-volume" min="0" max="1" step="0.05" value="0.5" aria-label="TellStream radio volume">
 </div>
+  <h1 id="traditionalTitle">Tellstream <span>Snakes and Ladders</span></h1>
   <div id="boardScene" aria-label="Snakes and Ladders board">
     <div id="boardWorld">
-      <img id="boardImage" src="imgs/snakes_ladders_board_3600.jpg" alt="">
+      <img id="boardImage" src="imgs/traditional-board.svg" alt="">
       <div id="pitDiagLayer" class="layer"></div>
       <div id="pitPieceLayer" class="layer"></div>
       <div id="pitExitLayer" class="layer"></div>
@@ -153,14 +155,14 @@
     <div id="dieLayer" class="screen-layer"></div>
     <div id="messageLayer" class="screen-layer"></div>
     <div id="playerStatusBar" aria-label="Players"></div>
-    <button id="rollButton" type="button" disabled>ROLL</button>
+    <button id="rollButton" type="button" disabled>ROLL DICE</button>
     <button id="restartButton" type="button" hidden>RESTART GAME</button>
     <button id="leaveFinishedButton" type="button" hidden>LEAVE GAME</button>
   </div>
 </main>
 <div id="startOverlay" aria-hidden="true"></div>
-<script src="game.js?v=20261126-dicefixed1"></script>
-<script src="multiplayer.js?v=20261125-names75"></script>
+<script src="game.js?v=traditional2"></script>
+<script src="multiplayer.js?v=traditional2"></script>
 <script src="radio-remote.js?v=20261125-radio1"></script>
 </body>
 </html>
