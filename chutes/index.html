@@ -28,7 +28,25 @@
       }
     })();
   </script>
+  <script>
+  // Only lock the parent page while this game iframe is visible.
+  (function(){
+    try {
+      const doc=window.parent.document, frame=window.frameElement;
+      if(!frame || frame.id!=='game-overlay-frame')return;
+      const overlay=frame.parentElement;
+      const previous=[doc.documentElement.style.overflow,doc.body.style.overflow];
+      const lock=()=>{doc.documentElement.style.overflow='hidden';doc.body.style.overflow='hidden'};
+      const restore=()=>{doc.documentElement.style.overflow=previous[0];doc.body.style.overflow=previous[1]};
+      const observer=new MutationObserver(()=>{if(overlay.style.display==='none'){restore();observer.disconnect()}else lock()});
+      observer.observe(overlay,{attributes:true,attributeFilter:['style']});
+      lock();
+      window.addEventListener('pagehide',()=>{observer.disconnect();restore()},{once:true});
+    }catch(e){console.warn('Game scroll lock',e)}
+  })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>html,body{overflow:hidden!important}#mpApp{scrollbar-color:#647468 #171d19}</style>
 </head>
 <body>
 <div id="mpApp">
