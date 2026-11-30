@@ -142,7 +142,7 @@ function slotForPlayerOnSquare(player,square){const group=players.filter(p=>!p.h
 async function slidePlayerStep(player,nextSquare,duration=205){let img=playerElement(player);if(!img){renderPieces();img=playerElement(player)}const slot=slotForPlayerOnSquare(player,player.square),r=pieceRectAtSquare(player,nextSquare,slot);img.style.transition=`left ${duration}ms linear, top ${duration}ms linear`;requestAnimationFrame(()=>{img.style.left=`${pct(r.x)}%`;img.style.top=`${pct(r.y)}%`});await sleep(duration);player.square=nextSquare;renderPieces()}
 async function slideDirect(player,target,duration=480){let img=playerElement(player);if(!img){renderPieces();img=playerElement(player)}const r=pieceRectAtSquare(player,target,.5);img.style.transition=`left ${duration}ms ease-in-out, top ${duration}ms ease-in-out`;requestAnimationFrame(()=>{img.style.left=`${pct(r.x)}%`;img.style.top=`${pct(r.y)}%`});await sleep(duration);player.square=target;renderPieces()}
 async function moveTo(player,target){const dir=target>player.square?1:-1;while(player.square!==target)await slidePlayerStep(player,player.square+dir)}
-async function assetMoveTo(player,target){await slideDirect(player,target)}
+async function assetMoveTo(player,target){await slideDirect(player,target,900)}
 function createDie(face){const a=ASSETS.dice[face-1],w=CAL.die.width,h=w*a.h/a.w,img=document.createElement('img');img.className='die';img.src=a.src;img.style.width=`${pct(w)}%`;img.style.height=`${pct(h)}%`;return img}
 async function throwDie(finalFace){
  const layer=document.getElementById('dieLayer');layer.replaceChildren();
@@ -252,7 +252,7 @@ async function rollTurn(){
   await syncMultiplayerTurn(result,p);
   b.disabled=!!window.CHUTES_MP?.active && window.CHUTES_MP.seat!==currentPlayer+1;rolling=false;return;
  }
- if(result===6){
+ if(result===6 && p.square<100){
    await window.CHUTES_MP?.broadcastAnimation?.({type:'extra',seat:window.CHUTES_MP.seat});
   await showPlaqueMessage('Well done ! Have another go !');
   await syncMultiplayerTurn(result,p,true);
