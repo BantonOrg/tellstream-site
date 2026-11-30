@@ -174,9 +174,31 @@ function snakeTrace(from,to,stepsPerSegment=16){
  }
  points.push(b);return points;
 }
+// Native-resolution, lossless art is loaded independently of the game logic.
+// The existing compressed assets remain a fallback if a deployment is incomplete.
+const hdArt={
+ frame:{url:'imgs/premium-frame-hd.webp',ready:false},
+ countdown:{url:'imgs/premium-countdown-hd.webp',ready:false},
+ tiles:{url:'imgs/premium-tiles-hd.png',ready:false},
+ head:{url:'imgs/premium-snake-head-hd.png',ready:false}
+};
+function loadHdArt(){
+ for(const [key,asset] of Object.entries(hdArt)){
+  const img=new Image();
+  img.onload=()=>{
+   asset.ready=true;
+   if(key==='frame'){const board=document.getElementById('boardImage');if(board)board.src=asset.url}
+   if(key==='countdown'){const splash=document.querySelector('#startOverlay .start-screen');if(splash)splash.src=asset.url}
+   if(key==='tiles'||key==='head'){
+    document.querySelectorAll('#pitDiagLayer [data-art="'+key+'"]').forEach(node=>node.setAttribute('href',asset.url));
+   }
+  };
+  img.src=asset.url;
+ }
+}
 function renderDesign(){
  const f=document.getElementById('pitDiagLayer'),t=document.getElementById('treeLayer');f.replaceChildren();t.replaceChildren();
- const frame=document.getElementById('boardImage');if(!frame.getAttribute('src')?.endsWith('premium-frame.svg'))frame.src='imgs/premium-frame.svg';frame.style.visibility='visible';frame.style.objectFit='fill';
+ const frame=document.getElementById('boardImage');const frameSrc=hdArt.frame.ready?hdArt.frame.url:'imgs/premium-frame.svg';if(frame.getAttribute('src')!==frameSrc)frame.src=frameSrc;frame.style.visibility='visible';frame.style.objectFit='fill';
  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
  svg.setAttribute('viewBox','0 0 3600 3600');svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.style.cssText='position:absolute;inset:0;pointer-events:none';
  f.appendChild(svg);
@@ -186,7 +208,7 @@ function renderDesign(){
  const colors=['#ddbb78','#ac3825','#3c742b','#d39921'];
  for(let i=0;i<4;i++){
   const pat=el('pattern',{id:'artTile'+i,width:1,height:1,patternUnits:'objectBoundingBox',viewBox:(i*64)+' 0 64 64',preserveAspectRatio:'none'},defs);
-  el('image',{href:ART_TILES,x:0,y:0,width:256,height:64,preserveAspectRatio:'none'},pat);
+  el('image',{href:hdArt.tiles.ready?hdArt.tiles.url:ART_TILES,'data-art':'tiles',x:0,y:0,width:256,height:64,preserveAspectRatio:'none'},pat);
  }
  gradient('artRail',[[0,'#52300d'],[.13,'#9b611d'],[.3,'#df9e36'],[.42,'#ffe6a0'],[.55,'#e9ad46'],[.75,'#a86418'],[1,'#492306']]);
  gradient('artRung',[[0,'#6a3b0c'],[.18,'#e3a23c'],[.35,'#fff0b0'],[.55,'#e9b04b'],[.83,'#98601e'],[1,'#4e2a0b']],'y');
@@ -272,7 +294,7 @@ function renderDesign(){
   el('path',{d:belly,fill:'none',stroke:'#7a5113','stroke-width':2.5,opacity:.65},g);
   const a=points[0],b=points[Math.min(5,total)],angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
   const hg=el('g',{transform:'translate('+a.x+' '+a.y+') rotate('+angle+')'},g);
-  el('image',{href:ART_HEAD,x:-112,y:-57,width:198,height:110,preserveAspectRatio:'none'},hg);
+  el('image',{href:hdArt.head.ready?hdArt.head.url:ART_HEAD,'data-art':'head',x:-112,y:-57,width:198,height:110,preserveAspectRatio:'none'},hg);
  }
  boardDesign.diags.forEach(snakeAsset);
  for(const {n,x,y,i} of labels){
@@ -464,7 +486,7 @@ function showCountdown(value){
  if(!frame){
   l.replaceChildren();
   frame=document.createElement('div');frame.className='start-frame';l.appendChild(frame);
-  const img=document.createElement('img');img.className='start-screen';img.src=ASSETS.startBG.src;img.alt='TellStream Snakes and Ladders';img.onerror=()=>{img.onerror=null;img.src='imgs/_mainBG.jpg'};frame.appendChild(img);frame.style.background='#183c25';
+  const img=document.createElement('img');img.className='start-screen';img.src=hdArt.countdown.ready?hdArt.countdown.url:ASSETS.startBG.src;img.alt='TellStream Snakes and Ladders';img.onerror=()=>{img.onerror=null;img.src=ASSETS.startBG.src};frame.appendChild(img);frame.style.background='#183c25';
   text=document.createElement('div');text.className='start-countdown';frame.appendChild(text);
  }
  text.textContent=`Game starts in ${value}`;
@@ -503,6 +525,7 @@ async function syncMultiplayerGameOver(roll,movedPlayer){
 }
 
 function init(){
+ loadHdArt();
  boardDesign=generateBoard();renderDesign();renderPieces();updateCamera(null,true);
  document.getElementById('rollButton').addEventListener('click',rollTurn);
  document.getElementById('restartButton').addEventListener('click',restartGame);
