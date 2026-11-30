@@ -127,13 +127,13 @@ function makeImg(layer,asset,r,cls='board-asset'){const img=document.createEleme
 function renderDesign(){
  const f=document.getElementById('pitDiagLayer'),t=document.getElementById('treeLayer');
  f.replaceChildren();t.replaceChildren();
- document.getElementById('boardImage').style.visibility='hidden';
+ 
  const NS='http://www.w3.org/2000/svg';
  const svg=document.createElementNS(NS,'svg');
  svg.setAttribute('viewBox','0 0 3600 3600');svg.setAttribute('width','100%');svg.setAttribute('height','100%');
  svg.style.cssText='position:absolute;inset:0;overflow:visible;pointer-events:none';
  f.appendChild(svg);
- function el(tag,attrs,parent=svg){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));parent.appendChild(n);return n}
+ function el(tag,attrs={},parent=svg){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));parent.appendChild(n);return n}
  const defs=el('defs');
  function gradient(id,stops){const g=el('linearGradient',{id,x1:'0%',y1:'0%',x2:'100%',y2:'100%'},defs);stops.forEach(([offset,color])=>el('stop',{offset,'stop-color':color},g))}
  gradient('wood',[['0%','#4b2712'],['22%','#b87a36'],['50%','#70401c'],['80%','#d79d55'],['100%','#39200f']]);
@@ -146,7 +146,7 @@ function renderDesign(){
  const title=el('text',{x:1800,y:100,'text-anchor':'middle',fill:'#ffe4a1','font-size':72,'font-weight':900,'font-family':'Arial,sans-serif'});title.textContent='TELLSTREAM • SNAKES & LADDERS';
  const foot=el('text',{x:1800,y:3510,'text-anchor':'middle',fill:'#ffe4a1','font-size':65,'font-weight':800,'font-family':'Arial,sans-serif'});foot.textContent='ONE LOVE • TELLSTREAM LOUNGE';
  function line(x1,y1,x2,y2,stroke,w){el('line',{x1,y1,x2,y2,stroke,'stroke-width':w,'stroke-linecap':'round'})}
- const design=boardDesign.traditional?boardDesign:generateBoard();
+ const design=boardDesign?.traditional?boardDesign:generateBoard();
  for(const ladder of design.trees){const a=squareCenter(ladder.square),b=squareCenter(ladder.target),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),nx=-dy/len*54,ny=dx/len*54;
  for(const side of [-1,1]){line(a.x+nx*side+12,a.y+ny*side+15,b.x+nx*side+12,b.y+ny*side+15,'#39261666',40);line(a.x+nx*side,a.y+ny*side,b.x+nx*side,b.y+ny*side,'#63401b',34);line(a.x+nx*side,a.y+ny*side,b.x+nx*side,b.y+ny*side,'url(#bamboo)',25)}
  const count=Math.max(3,Math.round(len/100));for(let i=0;i<=count;i++){const q=i/count,x=a.x+dx*q,y=a.y+dy*q;line(x-nx,y-ny,x+nx,y+ny,'#65411c',28);line(x-nx,y-ny,x+nx,y+ny,'url(#bamboo)',19);for(const side of [-1,1]){const xx=x+nx*side,yy=y+ny*side;for(let k=-1;k<=1;k++)line(xx-12,yy+k*8,xx+12,yy+k*8,'#694c30',5)}}}
@@ -155,6 +155,7 @@ function renderDesign(){
  el('path',{d,fill:'none',stroke:'#24302077','stroke-width':78,'stroke-linecap':'round',transform:'translate(10 15)'});el('path',{d,fill:'none',stroke:'#244421','stroke-width':65,'stroke-linecap':'round'});el('path',{d,fill:'none',stroke:'url(#snake)','stroke-width':51,'stroke-linecap':'round'});el('path',{d,fill:'none',stroke:'#d4df8266','stroke-width':13,'stroke-dasharray':'12 31','stroke-linecap':'round'});
  const angle=Math.atan2(-dy,-dx)*180/Math.PI,g=el('g',{transform:'translate('+a.x+' '+a.y+') rotate('+angle+')'});el('ellipse',{cx:5,cy:0,rx:62,ry:45,fill:'url(#snake)',stroke:'#244421','stroke-width':6},g);for(const y of [-24,24]){el('circle',{cx:27,cy:y,r:12,fill:'#f6d56a'},g);el('ellipse',{cx:30,cy:y,rx:4,ry:9,fill:'#111'},g)}el('path',{d:'M 60 0 L 88 0 L 102 -9 M 88 0 L 102 9',fill:'none',stroke:'#a52b35','stroke-width':6,'stroke-linecap':'round'},g);
  }
+ document.getElementById('boardImage').style.visibility='hidden';
 }
 
 function pieceSlots(n){return n===1?[.5]:n===2?[.34,.66]:n===3?[.2,.5,.8]:[.14,.38,.62,.86]}
