@@ -47,6 +47,26 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>html,body{overflow:hidden!important}#mpApp{scrollbar-color:#647468 #171d19}</style>
+<link rel="preload" as="image" href="imgs/premium-frame.svg">
+<link rel="preload" as="image" href="imgs/premium-countdown.svg">
+<style>
+/* Reserve the frame and playfield for the artwork; controls have their own space. */
+#game{box-sizing:border-box;padding:52px 0 74px}
+#boardScene{width:min(100vw,calc(100vh - 126px));width:min(100vw,calc(100dvh - 126px));overflow:visible;background:transparent}
+#boardWorld{overflow:hidden;border-radius:6px}
+#playerStatusBar{left:0;transform:none;bottom:-62px;width:79%;height:46px;align-items:center}
+#rollButton{right:0;bottom:-62px;height:40px;min-height:40px;min-width:18%;padding:5px 12px}
+#restartButton,#leaveFinishedButton{bottom:-62px;height:40px;min-height:40px;padding:5px 9px}
+#restartButton{left:0}#leaveFinishedButton{right:0}
+#boardScene:has(#leaveFinishedButton:not([hidden])) #rollButton{display:none}
+#boardScene:has(#leaveFinishedButton:not([hidden])) #playerStatusBar{left:24%;width:52%}
+#boardScene:has(#leaveFinishedButton:not([hidden])) #restartButton,
+#boardScene:has(#leaveFinishedButton:not([hidden])) #leaveFinishedButton{max-width:23%;font-size:clamp(10px,1.3vw,18px)}
+#startOverlay{background:linear-gradient(rgba(5,12,7,.6),rgba(5,12,7,.87)),url('imgs/BG_.jpg') center/cover no-repeat}
+.start-frame{width:min(100vw,177.7778vh);aspect-ratio:16/9}
+.start-countdown{top:80%;width:58%;font:700 clamp(15px,3.3vw,46px)/1.1 Georgia,serif;color:#ffe8a5;text-shadow:0 2px 2px #251300,0 4px 9px #000}
+@media(max-width:500px){#game{padding-top:44px;padding-bottom:74px}#boardScene{width:min(100vw,calc(100dvh - 118px))}#rollButton{font-size:12px;padding:4px 7px}#playerStatusBar{width:78%}}
+</style>
 </head>
 <body>
 <div id="mpApp">
@@ -161,7 +181,7 @@
 </div>
   <div id="boardScene" aria-label="Snakes and Ladders board">
     <div id="boardWorld">
-      <img id="boardImage" src="imgs/snakes_ladders_board_3600.jpg" alt="">
+      <img id="boardImage" src="imgs/premium-frame.svg" alt="">
       <div id="pitDiagLayer" class="layer"></div>
       <div id="pitPieceLayer" class="layer"></div>
       <div id="pitExitLayer" class="layer"></div>
@@ -177,8 +197,8 @@
   </div>
 </main>
 <div id="startOverlay" aria-hidden="true" style="display:none"></div>
-<script src="game.js?v=20261130-random6"></script>
-<script src="multiplayer.js?v=20261130-random6"></script>
+<script src="game.js?v=20261130-premium3d1"></script>
+<script src="multiplayer.js?v=20261130-premium3d1"></script>
 <script src="radio-remote.js?v=20261125-radio1"></script>
 </body>
 </html>
