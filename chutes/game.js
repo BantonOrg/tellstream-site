@@ -26,7 +26,7 @@ const CAL={
 };
 
 let boardDesign=null;
-const players=ASSETS.pieces.map((asset,index)=>({asset,index,square:1,hidden:false,finished:false,finishPlace:null}));
+const players=ASSETS.pieces.map((asset,index)=>({asset,index,square:0,hidden:false,finished:false,finishPlace:null}));
 let currentPlayer=0,rolling=false,gameStarted=false;
 let finishCount=0;
 const CAMERA={minZoom:1,maxZoom:1,padding:260,leadMs:500};
@@ -36,40 +36,17 @@ function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
 async function assetMoveTo(player,target){player.square=target;renderPieces();await sleep(420)}
 function rand(a){return a[Math.floor(Math.random()*a.length)]}
 function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
-function squareToCell(square){const rb=Math.floor((square-1)/10),i=(square-1)%10,col=rb%2===0?i:9-i;return{rowFromBottom:rb,rowFromTop:9-rb,col}}
+function squareToCell(square){square=Math.max(1,square);const rb=Math.floor((square-1)/10),i=(square-1)%10,col=rb%2===0?i:9-i;return{rowFromBottom:rb,rowFromTop:9-rb,col}}
 function cellToSquare(rowFromBottom,col){if(rowFromBottom<0||rowFromBottom>9||col<0||col>9)return null;const i=rowFromBottom%2===0?col:9-col;return rowFromBottom*10+i+1}
 function squareCenter(s){const c=squareToCell(s);return{x:GRID.left+c.col*GRID.tileWidth+GRID.tileWidth/2,y:GRID.top+c.rowFromTop*GRID.tileHeight+GRID.tileHeight/2}}
 function squareBottomLeft(s){const c=squareToCell(s);return{x:GRID.left+c.col*GRID.tileWidth,y:GRID.top+(c.rowFromTop+1)*GRID.tileHeight}}
 function squareBottomRight(s){const c=squareToCell(s);return{x:GRID.left+(c.col+1)*GRID.tileWidth,y:GRID.top+(c.rowFromTop+1)*GRID.tileHeight}}
 function squareBottomCenter(s){const p=squareBottomLeft(s);return{x:p.x+GRID.tileWidth/2,y:p.y}}
-function treeTarget(square,levels){const c=squareToCell(square);return cellToSquare(c.rowFromBottom+levels,c.col)}
-function diagTarget(square,vertical,horizontal){
- const c=squareToCell(square);
- const nr=c.rowFromBottom+(vertical==='up'?1:-1);
- const nc=c.col+(horizontal==='right'?2:-2);
- if(nr<0||nr>9||nc<0||nc>9)return null;
- return cellToSquare(nr,nc);
-}
-function diagVisualAnchor(diag){
- const from=squareToCell(diag.square),to=squareToCell(diag.target);
- const lower=from.rowFromBottom<to.rowFromBottom?from:to;
- const midCol=(from.col+to.col)/2;
- const anchorSquare=cellToSquare(lower.rowFromBottom,midCol);
- const lowerToUpperRight=(to.rowFromBottom>from.rowFromBottom?to.col>from.col:from.col>to.col);
- return{anchorSquare,mirror:!lowerToUpperRight};
-}
-function pitExitSquare(square){const c=squareToCell(square),row=c.rowFromBottom-3;if(row<0)return null;return cellToSquare(row,Math.floor(Math.random()*10))}
-
-function rectForAsset(asset,cal,point,extraDx=0,extraDy=0){const w=asset.w*cal.scale,h=asset.h*cal.scale;return{x:point.x+cal.dx+extraDx-w*cal.anchorX/100,y:point.y+cal.dy+extraDy-h*cal.anchorY/100,w,h}}
-function padded(r,pad){return{x:r.x-pad,y:r.y-pad,w:r.w+pad*2,h:r.h+pad*2}}
-function intersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
-function insideGrid(r){return r.x>=GRID.left&&r.y>=GRID.top&&r.x+r.w<=GRID.left+GRID.width&&r.y+r.h<=GRID.top+GRID.height}
-
 // Fixed board: endpoints are independent of the artwork and shared by every client.
 function generateBoard(){
  return {version:2,trees:[],pits:[],diags:[],
  ladders:[{square:60,target:79},{square:55,target:75},{square:17,target:44},{square:13,target:50}],
- snakes:[{square:98,target:77},{square:93,target:49},{square:56,target:27},{square:39,target:1},{square:14,target:9}]};
+ snakes:[{square:98,target:77},{square:93,target:49},{square:56,target:27},{square:39,target:2},{square:14,target:9}]};
 }
 
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
@@ -177,64 +154,14 @@ async function throwDie(finalFace){
  img.style.left=`${startX}%`;img.style.top=`${startY}%`;
  img.style.transform='translate(-50%,-50%) rotate(0deg) scale(.82)';layer.appendChild(img);
  const duration=1550,start=performance.now(),turns=4+Math.random()*3;
- return new Promise(resolve=>{let lastFace=0;function frame(now){
+ return new Promise(resolve=>{let lastFace=0,done=false;function finish(){if(done)return;done=true;img.src=ASSETS.dice[finalFace-1].src;img.style.left=endX+'%';img.style.top=endY+'%';img.style.transform='translate(-50%,-50%)';resolve()}setTimeout(finish,duration+50);function frame(now){if(done)return;
   const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3),arc=-Math.sin(Math.PI*t)*14;
   const x=startX+(endX-startX)*ease,y=startY+(endY-startY)*ease+arc;
   img.style.left=`${x}%`;img.style.top=`${y}%`;
   img.style.transform=`translate(-50%,-50%) rotate(${turns*360*ease}deg) scale(${.82+.18*ease})`;
   if(now-lastFace>80&&t<.88){img.src=ASSETS.dice[Math.floor(Math.random()*6)].src;lastFace=now}
-  if(t<1)requestAnimationFrame(frame);else{img.src=ASSETS.dice[finalFace-1].src;img.style.transform=`translate(-50%,-50%) rotate(${Math.round(turns)*360}deg) scale(1)`;resolve()}
+  if(t<1)requestAnimationFrame(frame);else{finish()}
  }requestAnimationFrame(frame)})
-}
-async function pitAnimation(player,pitSquare,exitSquare=null,resolveLanding=true){
- const low=document.getElementById('pitPieceLayer'),exitLayer=document.getElementById('pitExitLayer');
- const dest=exitSquare??pitExitSquare(pitSquare);
- const current=playerElement(player);
- const startRect=pieceRectAtSquare(player,pitSquare,slotForPlayerOnSquare(player,pitSquare));
- player.hidden=true;renderPieces();low.replaceChildren();exitLayer.replaceChildren();
-
- // FALL: start exactly where the piece was standing. The pit itself never moves.
- const a=player.asset,w=a.w*CAL.piece.scale,h=a.h*CAL.piece.scale;
- const fall=document.createElement('img');
- fall.className='player-piece pit-fall';fall.src=a.src;fall.alt='';
- fall.style.left=`${pct(startRect.x)}%`;fall.style.top=`${pct(startRect.y)}%`;
- fall.style.width=`${pct(w)}%`;fall.style.height=`${pct(h)}%`;
- low.appendChild(fall);
- requestAnimationFrame(()=>{
-  fall.style.top=`${pct(startRect.y+GRID.tileHeight*.20)}%`;
-  fall.style.transform='translate(-50%,-100%) rotate(540deg) scale(.10)';
-  fall.style.opacity='0';
- });
- await sleep(1050);
- low.replaceChildren();
-
- // Pick the random exit. The turn camera was framed and locked before this action began.
- player.square=dest;
-
- const ea=ASSETS.pitExit,er=rectForAsset(ea,CAL.pitExit,squareCenter(dest));
- makeImg(exitLayer,ea,er);
-
- // TEMPORARY MASK: clip the piece to the destination square while it slides
- // down from the physical square above. The clip lives below the pit-exit layer.
- const dc=squareToCell(dest);
- const clip=document.createElement('div');clip.className='pit-emerge-mask';
- clip.style.left=`${pct(GRID.left+dc.col*GRID.tileWidth)}%`;
- clip.style.top=`${pct(GRID.top+dc.rowFromTop*GRID.tileHeight)}%`;
- clip.style.width=`${pct(GRID.tileWidth)}%`;clip.style.height=`${pct(GRID.tileHeight)}%`;
- low.appendChild(clip);
-
- const rise=document.createElement('img');rise.className='pit-emerge-piece';rise.src=a.src;rise.alt='';
- rise.style.width=`${w/GRID.tileWidth*100}%`;rise.style.height=`${h/GRID.tileHeight*100}%`;
- rise.style.left='50%';
- // Feet begin one whole physical square above the destination and slide to normal feet position.
- rise.style.top='-3.5%';
- clip.appendChild(rise);
- requestAnimationFrame(()=>{rise.style.top='96.5%'});
- await sleep(820);
-
- low.replaceChildren();exitLayer.replaceChildren();
- player.hidden=false;renderPieces();
- if(resolveLanding)await handleLanding(player);
 }
 async function handleLanding(player){
  const link=[...(boardDesign.ladders||[]),...(boardDesign.snakes||[])].find(x=>x.square===player.square);
@@ -265,14 +192,15 @@ function ordinal(n){return n===1?'1ST':n===2?'2ND':n===3?'3RD':`${n}TH`}
 function updateRestartOption(){
  const b=document.getElementById('restartButton');
  if(!b)return;
- b.hidden=remainingPlayers().length>1;
+ b.hidden=!players.some(p=>p.finished);
 }
 async function finishPlayer(player,remote=false){
  if(player.finished)return;
  if(!remote)await window.CHUTES_MP?.broadcastAnimation?.({type:'finish',seat:window.CHUTES_MP.seat});
  player.finished=true;player.finishPlace=++finishCount;
  renderPieces();updateCamera();
- const message=player.finishPlace===1?`PLAYER ${player.index+1} WINS`:`PLAYER ${player.index+1} FINISHES ${ordinal(player.finishPlace)}`;
+ const winnerName=window.CHUTES_MP?.state?.players?.['player'+(player.index+1)]?.name||'PLAYER '+(player.index+1);
+ const message=player.finishPlace===1?`${winnerName} WINS`:`PLAYER ${player.index+1} FINISHES ${ordinal(player.finishPlace)}`;
  await showPlaqueMessage(message,1900);
  updateRestartOption();
 }
@@ -283,7 +211,7 @@ async function restartGame(){
   return;
  }
  finishCount=0;currentPlayer=0;rolling=false;gameStarted=false;
- players.forEach(p=>{p.square=1;p.hidden=false;p.finished=false;p.finishPlace=null});
+ players.forEach(p=>{p.square=0;p.hidden=false;p.finished=false;p.finishPlace=null});
  boardDesign=generateBoard();renderDesign();renderPieces();updateCamera(null,true);
  document.getElementById('dieLayer').replaceChildren();document.getElementById('messageLayer').replaceChildren();
  document.getElementById('restartButton').hidden=true;
@@ -322,17 +250,17 @@ async function rollTurn(){
   }
   currentPlayer=nextActivePlayer(p.index);
   await syncMultiplayerTurn(result,p);
-  b.disabled=false;rolling=false;return;
+  b.disabled=!!window.CHUTES_MP?.active && window.CHUTES_MP.seat!==currentPlayer+1;rolling=false;return;
  }
  if(result===6){
    await window.CHUTES_MP?.broadcastAnimation?.({type:'extra',seat:window.CHUTES_MP.seat});
   await showPlaqueMessage('Well done ! Have another go !');
   await syncMultiplayerTurn(result,p,true);
-  b.disabled=false;rolling=false;return;
+  b.disabled=!!window.CHUTES_MP?.active && window.CHUTES_MP.seat!==currentPlayer+1;rolling=false;return;
  }
  currentPlayer=nextActivePlayer(currentPlayer);
  await syncMultiplayerTurn(result,p);
- b.disabled=false;rolling=false;
+ b.disabled=!!window.CHUTES_MP?.active && window.CHUTES_MP.seat!==currentPlayer+1;rolling=false;
 }
 function showCountdown(value){
  const l=document.getElementById('startOverlay');
