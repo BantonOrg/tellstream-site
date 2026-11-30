@@ -1,33 +1,10 @@
 'use strict';
 
 const BOARD={width:3600,height:3600};
-// Grid aligned with the inner gold edge of the new 1200-unit frame.
-const GRID={left:48*3,top:98*3,width:1104*3,height:1058*3,tileWidth:110.4*3,tileHeight:105.8*3};
+// Grid aligned to the exact pixel bounds of the isolated approved artwork (975 x 844).
+const GRID={left:92*3600/975,top:85*3600/844,width:798*3600/975,height:677*3600/844,tileWidth:79.8*3600/975,tileHeight:67.7*3600/844};
 const DISPLAY_CAL_WIDTH=1823;
 const BU_PER_PX=BOARD.width/DISPLAY_CAL_WIDTH;
-
-// Ivory, rounded die, with the result on the dominant front face.
-// Adjacent face triples follow one consistent physical die orientation.
-const DIE_PIPS=[[],[[.5,.5]],[[.27,.27],[.73,.73]],[[.27,.27],[.5,.5],[.73,.73]],[[.27,.27],[.73,.27],[.27,.73],[.73,.73]],[[.27,.27],[.73,.27],[.5,.5],[.27,.73],[.73,.73]],[[.27,.24],[.73,.24],[.27,.5],[.73,.5],[.27,.76],[.73,.76]]];
-function ivoryDie(face){
- const adjacent=[[2,3],[6,3],[2,6],[2,1],[1,3],[5,3]][face-1];
- const pips=(n)=>DIE_PIPS[n].map(([x,y])=>`<circle cx="${x*100}" cy="${y*100}" r="8.4" fill="#b9ada0"/><circle cx="${x*100}" cy="${y*100}" r="7.3" fill="url(#pip)"/><path d="M${x*100-4} ${y*100+4}q4 3 8 0" fill="none" stroke="#6d655f" stroke-width=".8" opacity=".7"/>`).join('');
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150"><defs>
- <linearGradient id="front" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#fffefa"/><stop offset=".48" stop-color="#f8f3e9"/><stop offset="1" stop-color="#d0bfb0"/></linearGradient>
- <linearGradient id="top" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e8ded0"/></linearGradient>
- <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9caba"/><stop offset=".6" stop-color="#b5a393"/><stop offset="1" stop-color="#8c796b"/></linearGradient>
- <radialGradient id="pip" cx=".36" cy=".32" r=".75"><stop stop-color="#454140"/><stop offset=".38" stop-color="#191717"/><stop offset="1" stop-color="#050505"/></radialGradient></defs>
- <path d="M16 33Q17 23 29 20L107 8Q118 6 126 17L141 39Q145 44 145 57L139 116Q138 128 125 132L44 143Q20 146 17 123Z" fill="#b5a497" stroke="#9c8c7f" stroke-width="1"/>
- <path d="M18 38Q16 25 30 22L109 9Q119 8 126 18L141 41L116 51L29 48Z" fill="url(#top)" stroke="#e7dbcc" stroke-width="1"/>
- <path d="M116 48L141 41Q145 43 145 57L139 116Q138 127 126 131L110 138L110 63Z" fill="url(#side)"/>
- <path d="M18 43Q17 32 30 31L104 40Q119 42 118 56L113 123Q112 137 98 139L37 143Q20 144 18 129Z" fill="url(#front)" stroke="#ded1c4" stroke-width="1"/>
- <path d="M23 49Q21 37 32 37L102 45" fill="none" stroke="#fff" stroke-width="2.6" opacity=".9" stroke-linecap="round"/>
- <g transform="matrix(.78 -.12 .14 .20 25 22)">${pips(adjacent[0])}</g>
- <g transform="matrix(.23 -.10 -.05 .72 119 54)">${pips(adjacent[1])}</g>
- <g transform="matrix(.91 .04 -.035 .89 25 43)">${pips(face)}</g>
- </svg>`;
- return {src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),w:150,h:150};
-}
 
 const ASSETS={
  pits:[{src:'imgs/pit1.png',w:268,h:274},{src:'imgs/pit2.png',w:266,h:276},{src:'imgs/pit3.png',w:282,h:273}],
@@ -37,7 +14,7 @@ const ASSETS={
  tree3:{src:'imgs/3lvl_tree.png',w:288,h:585,levels:3,dxPx:5,dyPx:4},
  tree4:{src:'imgs/4lvl_tree.png',w:370,h:713,levels:4,dxPx:37,dyPx:-7},
  pieces:[{src:'imgs/green_piece.png',w:259,h:489},{src:'imgs/yellow_piece.png',w:265,h:485},{src:'imgs/red_piece.png',w:268,h:490},{src:'imgs/blue_piece.png',w:270,h:490}],
- dice:Array.from({length:6},(_,i)=>ivoryDie(i+1)),
+ dice:Array.from({length:6},(_,i)=>({src:'imgs/ivory-die-'+(i+1)+'.webp',w:288,h:288})),
  plaque:{src:'imgs/plaque.png',w:1207,h:662},
  startBG:{src:'imgs/premium-countdown-hd.webp'}
 };
@@ -197,9 +174,11 @@ function snakeTrace(from,to,stepsPerSegment=16){
 }
 // Always load the native-resolution artwork. No compressed substitutes.
 const hdArt={
- frame:{url:'imgs/tropical-frame.svg'},
+ frame:{url:'imgs/rendered-frame.webp'},
+ extra:{url:'imgs/rendered-extra-turn.webp'},
+ ...Object.fromEntries(ASSETS.dice.map((a,i)=>['die'+(i+1),{url:a.src}])),
  countdown:{url:'imgs/premium-countdown-hd.webp'},
- tiles:{url:'imgs/premium-tiles-hd.png'},
+ tiles:{url:'imgs/rendered-tiles.webp'},
  head:{url:'imgs/premium-snake-head-hd.png'}
 };
 let artworkLoading;
@@ -223,10 +202,10 @@ function renderDesign(){
  function el(tag,attrs={},parent=svg){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));parent.appendChild(n);return n}
  const defs=el('defs');
  function gradient(id,stops,axis='x'){const g=el('linearGradient',{id,x1:0,y1:0,x2:axis==='x'?'100%':0,y2:axis==='y'?'100%':0},defs);stops.forEach(([offset,color])=>el('stop',{offset,'stop-color':color},g));return g}
- const colors=['#ddbb78','#ac3825','#3c742b','#d39921'];
- for(let i=0;i<4;i++){
-  const pat=el('pattern',{id:'artTile'+i,width:1,height:1,patternUnits:'objectBoundingBox',viewBox:(i*64)+' 0 64 64',preserveAspectRatio:'none'},defs);
-  el('image',{href:hdArt.tiles.url,'data-art':'tiles',x:0,y:0,width:256,height:64,preserveAspectRatio:'none'},pat);
+ const colors=['#ac3825','#3c742b','#d39921'];
+ for(let i=0;i<3;i++){
+  const pat=el('pattern',{id:'artTile'+i,width:1,height:1,patternUnits:'objectBoundingBox',viewBox:(i*80)+' 0 80 80',preserveAspectRatio:'none'},defs);
+  el('image',{href:hdArt.tiles.url,'data-art':'tiles',x:0,y:0,width:240,height:80,preserveAspectRatio:'none'},pat);
  }
  gradient('artRail',[[0,'#52300d'],[.13,'#9b611d'],[.3,'#df9e36'],[.42,'#ffe6a0'],[.55,'#e9ad46'],[.75,'#a86418'],[1,'#492306']]);
  gradient('artRung',[[0,'#6a3b0c'],[.18,'#e3a23c'],[.35,'#fff0b0'],[.55,'#e9b04b'],[.83,'#98601e'],[1,'#4e2a0b']],'y');
@@ -237,7 +216,7 @@ function renderDesign(){
  el('rect',{x:GRID.left,y:GRID.top,width:GRID.width,height:GRID.height,fill:'#392b16'});
  for(let n=1;n<=100;n++){
   const c=squareToCell(n),x=GRID.left+c.col*GRID.tileWidth,y=GRID.top+c.rowFromTop*GRID.tileHeight;
-  const i=(c.col+c.rowFromTop*3)%4,w=GRID.tileWidth-6,h=GRID.tileHeight-6;
+  const i=(c.col+c.rowFromTop*2)%3,w=GRID.tileWidth-6,h=GRID.tileHeight-6;
   el('rect',{x:x+3,y:y+3,width:w,height:h,rx:6,fill:colors[i],stroke:'#3b2815','stroke-width':4});
   el('rect',{x:x+5,y:y+5,width:w-4,height:h-4,rx:5,fill:'url(#artTile'+i+')'});
   el('path',{d:'M '+(x+8)+' '+(y+h-3)+' V '+(y+8)+' H '+(x+w-3),fill:'none',stroke:'#fff0bd','stroke-opacity':.38,'stroke-width':6,'stroke-linejoin':'round'});
@@ -316,7 +295,7 @@ function renderDesign(){
  }
  boardDesign.diags.forEach(snakeAsset);
  for(const {n,x,y,i} of labels){
-  const dark=i===0||i===3;
+  const dark=true;
   const label=el('text',{x:x+15,y:y+78,fill:dark?'#302014':'#fff2bf',stroke:dark?'#f1d79d':'#321e11','stroke-width':3.8,'paint-order':'stroke fill','font-size':84,'font-weight':900,'font-family':'Georgia,serif','stroke-linejoin':'round'});
   label.textContent=n;
  }
@@ -438,8 +417,9 @@ async function showPlaqueMessage(message,duration=1350){
  const l=document.getElementById('messageLayer');l.replaceChildren();
  const extraTurn=message.includes('Have another go')||message.includes('Extra go');
  if(extraTurn){
-  const banner=document.createElement('div');banner.className='extra-turn-banner';
-  banner.textContent='Rolled a 6! Extra go!';l.appendChild(banner);
+  const banner=document.createElement('img');banner.className='extra-turn-rendered';banner.src=hdArt.extra.url;banner.alt='Rolled a 6! Extra go!';
+  try{await banner.decode()}catch(_){}
+  if(banner.naturalWidth){l.appendChild(banner)}else{const fallback=document.createElement('div');fallback.className='extra-turn-banner';fallback.textContent=banner.alt;l.appendChild(fallback)}
   await sleep(1500);
  }else{
   const img=document.createElement('img');img.className='plaque-message';img.src=ASSETS.plaque.src;img.alt='';
