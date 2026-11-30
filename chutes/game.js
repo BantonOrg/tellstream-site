@@ -29,7 +29,7 @@ let boardDesign=null;
 const players=ASSETS.pieces.map((asset,index)=>({asset,index,square:1,hidden:false,finished:false,finishPlace:null}));
 let currentPlayer=0,rolling=false,gameStarted=false;
 let finishCount=0;
-const CAMERA={minZoom:1,maxZoom:2,padding:260,leadMs:500};
+const CAMERA={minZoom:1,maxZoom:1,padding:260,leadMs:500};
 
 function pct(v,axis=3600){return v/axis*100}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
@@ -66,52 +66,8 @@ function intersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b
 function insideGrid(r){return r.x>=GRID.left&&r.y>=GRID.top&&r.x+r.w<=GRID.left+GRID.width&&r.y+r.h<=GRID.top+GRID.height}
 
 function generateBoard(){
- for(let attempt=0;attempt<1000;attempt++){
-  const occupied=[]; const trees=[]; const pits=[]; const diags=[]; const usedTreeRows=new Set(),usedTreeCols=new Set();
-  const treeKinds=shuffle(['tree2','tree3','tree4','tree4']); let fail=false;
-  for(const kind of treeKinds){
-   const a=ASSETS[kind]; const candidates=shuffle(Array.from({length:100},(_,i)=>i+1)).filter(s=>{const c=squareToCell(s);return s>=2&&c.rowFromBottom+a.levels<=9&&!usedTreeRows.has(c.rowFromBottom)&&!usedTreeCols.has(c.col)});
-   let placed=null;
-   for(const s of candidates){const c=squareToCell(s),p=squareBottomCenter(s),dx=a.dxPx*BU_PER_PX,dy=a.dyPx*BU_PER_PX,r=rectForAsset(a,CAL.tree,p,dx,dy),bubble=padded(r,45);if(!insideGrid(r)||occupied.some(o=>intersects(bubble,o)))continue;placed={square:s,kind,target:treeTarget(s,a.levels),rect:bubble};break}
-   if(!placed){fail=true;break} trees.push(placed);occupied.push(placed.rect);const c=squareToCell(placed.square);usedTreeRows.add(c.rowFromBottom);usedTreeCols.add(c.col);
-  }
-  if(fail)continue;
-  const pitSquares=[];
-  const high=rand([96,97,98,99]); pitSquares.push(high);
-  const normal=shuffle(Array.from({length:56},(_,i)=>40+i)).filter(s=>s<96);
-  for(const s of normal){if(pitSquares.length===4)break;const p=squareCenter(s),a=ASSETS.pits[pitSquares.length%3],r=padded(rectForAsset(a,CAL.pit,p),35);if(occupied.some(o=>intersects(r,o)))continue;pitSquares.push(s);occupied.push(r)}
-  if(pitSquares.length!==4)continue;
-  pitSquares.forEach((s,i)=>pits.push({square:s,assetIndex:i%3}));
-  const endings=new Set([2,3,4,5,6]);
-  const diagOrientations=shuffle([
-   {vertical:'up',horizontal:'right'},
-   {vertical:'up',horizontal:'left'},
-   {vertical:'down',horizontal:'right'},
-   {vertical:'down',horizontal:'left'}
-  ]);
-  for(let di=0;di<diagOrientations.length;di++){
-   const orient=diagOrientations[di];
-   const candidates=shuffle(Array.from({length:99},(_,i)=>i+1)).filter(s=>endings.has(s%10)&&diagTarget(s,orient.vertical,orient.horizontal));
-   let placed=null;
-   for(const s of candidates){
-    const target=diagTarget(s,orient.vertical,orient.horizontal);
-    const draft={square:s,target,vertical:orient.vertical,horizontal:orient.horizontal,assetIndex:di%2};
-    const visual=diagVisualAnchor(draft),asset=draft.assetIndex===0?ASSETS.diag1:ASSETS.diag2;
-    let r;
-    if(!visual.mirror)r=rectForAsset(asset,CAL.diag,squareBottomLeft(visual.anchorSquare));
-    else{const p=squareBottomRight(visual.anchorSquare),w=asset.w*CAL.diag.scale,h=asset.h*CAL.diag.scale;r={x:p.x-CAL.diag.dx-w,y:p.y+CAL.diag.dy-h,w,h}}
-    const bubble=padded(r,45);
-    if(!insideGrid(r)||occupied.some(o=>intersects(bubble,o)))continue;
-    placed={...draft,rect:bubble};break;
-   }
-   if(!placed){fail=true;break}diags.push(placed);occupied.push(placed.rect);
-  }
-  if(fail)continue;
-  return{trees,pits,diags};
- }
- throw new Error('Could not generate a complete legal board.');
+ return {traditional:true,pits:[],trees:[{square:4,target:25},{square:13,target:46},{square:33,target:49},{square:42,target:63},{square:62,target:81},{square:74,target:92}],diags:[{square:27,target:8},{square:40,target:19},{square:54,target:31},{square:70,target:53},{square:89,target:67},{square:99,target:77}]};
 }
-
 
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
 function playerBounds(player,squareOverride=null){
@@ -168,15 +124,39 @@ function endActionCamera(){
 }
 
 function makeImg(layer,asset,r,cls='board-asset'){const img=document.createElement('img');img.className=cls;img.src=asset.src;img.alt='';img.style.left=`${pct(r.x)}%`;img.style.top=`${pct(r.y)}%`;img.style.width=`${pct(r.w)}%`;img.style.height=`${pct(r.h)}%`;layer.appendChild(img);return img}
-function renderDesign(){const f=document.getElementById('pitDiagLayer'),t=document.getElementById('treeLayer');f.replaceChildren();t.replaceChildren();
- boardDesign.pits.forEach(p=>{const a=ASSETS.pits[p.assetIndex],r=rectForAsset(a,CAL.pit,squareCenter(p.square));makeImg(f,a,r)});
- boardDesign.diags.forEach(d=>{
-  const a=d.assetIndex===0?ASSETS.diag1:ASSETS.diag2,visual=diagVisualAnchor(d);
-  if(!visual.mirror){makeImg(f,a,rectForAsset(a,CAL.diag,squareBottomLeft(visual.anchorSquare)))}
-  else{const p=squareBottomRight(visual.anchorSquare),w=a.w*CAL.diag.scale,h=a.h*CAL.diag.scale;const img=makeImg(f,a,{x:p.x-CAL.diag.dx-w,y:p.y+CAL.diag.dy-h,w,h});img.style.transform='scaleX(-1)';img.style.transformOrigin='50% 50%'}
- });
- boardDesign.trees.forEach(tr=>{const a=ASSETS[tr.kind],dx=a.dxPx*BU_PER_PX,dy=a.dyPx*BU_PER_PX;makeImg(t,a,rectForAsset(a,CAL.tree,squareBottomCenter(tr.square),dx,dy))});
+function renderDesign(){
+ const f=document.getElementById('pitDiagLayer'),t=document.getElementById('treeLayer');
+ f.replaceChildren();t.replaceChildren();
+ document.getElementById('boardImage').style.visibility='hidden';
+ const NS='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(NS,'svg');
+ svg.setAttribute('viewBox','0 0 3600 3600');svg.setAttribute('width','100%');svg.setAttribute('height','100%');
+ svg.style.cssText='position:absolute;inset:0;overflow:visible;pointer-events:none';
+ f.appendChild(svg);
+ function el(tag,attrs,parent=svg){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));parent.appendChild(n);return n}
+ const defs=el('defs');
+ function gradient(id,stops){const g=el('linearGradient',{id,x1:'0%',y1:'0%',x2:'100%',y2:'100%'},defs);stops.forEach(([offset,color])=>el('stop',{offset,'stop-color':color},g))}
+ gradient('wood',[['0%','#4b2712'],['22%','#b87a36'],['50%','#70401c'],['80%','#d79d55'],['100%','#39200f']]);
+ gradient('bamboo',[['0%','#5d3814'],['30%','#e9b85d'],['55%','#ffde91'],['100%','#91601f']]);
+ gradient('snake',[['0%','#153f25'],['35%','#66a33c'],['65%','#a6c65e'],['100%','#244d22']]);
+ gradient('redTile',[['0%','#f6a397'],['100%','#b8433c']]);gradient('goldTile',[['0%','#ffe6a0'],['100%','#c99c38']]);gradient('greenTile',[['0%','#b9dc91'],['100%','#57934a']]);gradient('creamTile',[['0%','#fff5d8'],['100%','#d7c297']]);
+ el('rect',{x:0,y:0,width:3600,height:3600,rx:85,fill:'url(#wood)'});
+ el('rect',{x:85,y:110,width:3430,height:3290,rx:42,fill:'#392719',stroke:'#e7b56b','stroke-width':20});
+ for(let n=1;n<=100;n++){const c=squareToCell(n),x=GRID.left+c.col*GRID.tileWidth,y=GRID.top+c.rowFromTop*GRID.tileHeight;const colors=['creamTile','greenTile','goldTile','redTile'];el('rect',{x:x+3,y:y+3,width:GRID.tileWidth-6,height:GRID.tileHeight-6,rx:13,fill:'url(#'+colors[(c.col+2*c.rowFromTop)%4]+')',stroke:'#533b24','stroke-width':5});const label=el('text',{x:x+23,y:y+75,fill:'#30251b','font-size':65,'font-weight':900,'font-family':'Arial,sans-serif'});label.textContent=n}
+ const title=el('text',{x:1800,y:100,'text-anchor':'middle',fill:'#ffe4a1','font-size':72,'font-weight':900,'font-family':'Arial,sans-serif'});title.textContent='TELLSTREAM • SNAKES & LADDERS';
+ const foot=el('text',{x:1800,y:3510,'text-anchor':'middle',fill:'#ffe4a1','font-size':65,'font-weight':800,'font-family':'Arial,sans-serif'});foot.textContent='ONE LOVE • TELLSTREAM LOUNGE';
+ function line(x1,y1,x2,y2,stroke,w){el('line',{x1,y1,x2,y2,stroke,'stroke-width':w,'stroke-linecap':'round'})}
+ const design=boardDesign.traditional?boardDesign:generateBoard();
+ for(const ladder of design.trees){const a=squareCenter(ladder.square),b=squareCenter(ladder.target),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),nx=-dy/len*54,ny=dx/len*54;
+ for(const side of [-1,1]){line(a.x+nx*side+12,a.y+ny*side+15,b.x+nx*side+12,b.y+ny*side+15,'#39261666',40);line(a.x+nx*side,a.y+ny*side,b.x+nx*side,b.y+ny*side,'#63401b',34);line(a.x+nx*side,a.y+ny*side,b.x+nx*side,b.y+ny*side,'url(#bamboo)',25)}
+ const count=Math.max(3,Math.round(len/100));for(let i=0;i<=count;i++){const q=i/count,x=a.x+dx*q,y=a.y+dy*q;line(x-nx,y-ny,x+nx,y+ny,'#65411c',28);line(x-nx,y-ny,x+nx,y+ny,'url(#bamboo)',19);for(const side of [-1,1]){const xx=x+nx*side,yy=y+ny*side;for(let k=-1;k<=1;k++)line(xx-12,yy+k*8,xx+12,yy+k*8,'#694c30',5)}}}
+ for(const snake of design.diags){const a=squareCenter(snake.square),b=squareCenter(snake.target),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+ let d='M '+a.x+' '+a.y;const count=Math.max(3,Math.round(len/240));for(let i=0;i<count;i++){const t0=i/count,t1=(i+1)/count,sgn=i%2?1:-1,amp=Math.min(115,len/count*.65);d+=' C '+(a.x+dx*(t0+(t1-t0)*.3)+nx*amp*sgn)+' '+(a.y+dy*(t0+(t1-t0)*.3)+ny*amp*sgn)+' '+(a.x+dx*(t0+(t1-t0)*.7)+nx*amp*sgn)+' '+(a.y+dy*(t0+(t1-t0)*.7)+ny*amp*sgn)+' '+(a.x+dx*t1)+' '+(a.y+dy*t1)}
+ el('path',{d,fill:'none',stroke:'#24302077','stroke-width':78,'stroke-linecap':'round',transform:'translate(10 15)'});el('path',{d,fill:'none',stroke:'#244421','stroke-width':65,'stroke-linecap':'round'});el('path',{d,fill:'none',stroke:'url(#snake)','stroke-width':51,'stroke-linecap':'round'});el('path',{d,fill:'none',stroke:'#d4df8266','stroke-width':13,'stroke-dasharray':'12 31','stroke-linecap':'round'});
+ const angle=Math.atan2(-dy,-dx)*180/Math.PI,g=el('g',{transform:'translate('+a.x+' '+a.y+') rotate('+angle+')'});el('ellipse',{cx:5,cy:0,rx:62,ry:45,fill:'url(#snake)',stroke:'#244421','stroke-width':6},g);for(const y of [-24,24]){el('circle',{cx:27,cy:y,r:12,fill:'#f6d56a'},g);el('ellipse',{cx:30,cy:y,rx:4,ry:9,fill:'#111'},g)}el('path',{d:'M 60 0 L 88 0 L 102 -9 M 88 0 L 102 9',fill:'none',stroke:'#a52b35','stroke-width':6,'stroke-linecap':'round'},g);
+ }
 }
+
 function pieceSlots(n){return n===1?[.5]:n===2?[.34,.66]:n===3?[.2,.5,.8]:[.14,.38,.62,.86]}
 function pieceRectAtSquare(player,square,slot=.5){const c=squareToCell(square),a=player.asset,w=a.w*CAL.piece.scale,h=a.h*CAL.piece.scale;return{x:GRID.left+c.col*GRID.tileWidth+GRID.tileWidth*slot,y:GRID.top+(c.rowFromTop+1)*GRID.tileHeight-GRID.tileHeight*.035,w,h}}
 function pieceRect(player,slot=.5){return pieceRectAtSquare(player,player.square,slot)}
@@ -258,36 +238,11 @@ async function pitAnimation(player,pitSquare,exitSquare=null,resolveLanding=true
  if(resolveLanding)await handleLanding(player);
 }
 async function handleLanding(player){
- let guard=0;
- while(guard++<6){
-  const pit=boardDesign.pits.find(x=>x.square===player.square);
-   if(pit){
-    const exitSquare=pitExitSquare(pit.square);
-    await window.CHUTES_MP?.broadcastAnimation?.({type:'pit',seat:window.CHUTES_MP.seat,square:pit.square,exitSquare});
-    await pitAnimation(player,pit.square,exitSquare);
-    return;
-   }
-
-  const tree=boardDesign.trees.find(x=>x.square===player.square);
-   if(tree){
-    await window.CHUTES_MP?.broadcastAnimation?.({type:'direct',seat:window.CHUTES_MP.seat,target:tree.target});
-    await assetMoveTo(player,tree.target);continue;
-   }
-
-  // Diagonals are bidirectional. Both visible ends are action squares.
-  // Arriving at one end sends the piece directly to the opposite end.
-  // Stop resolving this landing afterwards so the same diagonal cannot
-  // immediately trigger again and bounce the piece back.
-  const diag=boardDesign.diags.find(x=>x.square===player.square||x.target===player.square);
-  if(diag){
-   const destination=player.square===diag.square?diag.target:diag.square;
-    await window.CHUTES_MP?.broadcastAnimation?.({type:'direct',seat:window.CHUTES_MP.seat,target:destination});
-   await assetMoveTo(player,destination);
-   return;
-  }
-  break;
- }
+ const design=boardDesign.traditional?boardDesign:generateBoard();
+ const jump=[...design.trees,...design.diags].find(x=>x.square===player.square);
+ if(jump){await window.CHUTES_MP?.broadcastAnimation?.({type:'direct',seat:window.CHUTES_MP.seat,target:jump.target});await assetMoveTo(player,jump.target)}
 }
+
 async function showPlaqueMessage(message,duration=1350){
  const l=document.getElementById('messageLayer');l.replaceChildren();
  const img=document.createElement('img');img.className='plaque-message';img.src=ASSETS.plaque.src;img.alt='';l.appendChild(img);
@@ -310,7 +265,7 @@ function ordinal(n){return n===1?'1ST':n===2?'2ND':n===3?'3RD':`${n}TH`}
 function updateRestartOption(){
  const b=document.getElementById('restartButton');
  if(!b)return;
- b.hidden=remainingPlayers().length>1;
+ b.hidden=!players.some(p=>p.finished);
 }
 async function finishPlayer(player,remote=false){
  if(player.finished)return;
@@ -356,28 +311,16 @@ async function rollTurn(){
  }
  if(p.square===100){
   await finishPlayer(p);
-  const left=remainingPlayers();
-  // Once only one player remains, their final place is already determined.
-  // End the game immediately instead of forcing the last player to play alone.
-  if(left.length<=1){
-   if(left.length===1){const last=left[0];last.finished=true;last.finishPlace=++finishCount;renderPieces();updateCamera()}
-   b.disabled=true;b.textContent='GAME OVER';rolling=false;gameStarted=false;updateRestartOption();
-   await syncMultiplayerGameOver(result,p);
-   return;
-  }
-  currentPlayer=nextActivePlayer(p.index);
-  await syncMultiplayerTurn(result,p);
-  b.disabled=false;rolling=false;return;
+  b.disabled=true;b.textContent='GAME OVER';rolling=false;gameStarted=false;
+  document.getElementById('restartButton').hidden=false;
+  document.getElementById('leaveFinishedButton').hidden=false;
+  await syncMultiplayerGameOver(result,p);
+  return;
  }
- if(result===6){
-   await window.CHUTES_MP?.broadcastAnimation?.({type:'extra',seat:window.CHUTES_MP.seat});
-  await showPlaqueMessage('Well done ! Have another go !');
-  await syncMultiplayerTurn(result,p,true);
-  b.disabled=false;rolling=false;return;
- }
+
  currentPlayer=nextActivePlayer(currentPlayer);
  await syncMultiplayerTurn(result,p);
- b.disabled=false;rolling=false;
+ b.disabled=!!window.CHUTES_MP?.active && window.CHUTES_MP.seat!==currentPlayer+1;rolling=false;
 }
 function showCountdown(value){
  const l=document.getElementById('startOverlay');
@@ -386,7 +329,7 @@ function showCountdown(value){
  if(!frame){
   l.replaceChildren();
   frame=document.createElement('div');frame.className='start-frame';l.appendChild(frame);
-  const img=document.createElement('img');img.className='start-screen';img.src=ASSETS.startBG.src;img.alt='';frame.appendChild(img);
+  const img=document.createElement('img');img.className='start-screen';img.src=ASSETS.startBG.src;img.alt='';frame.appendChild(img);img.style.display='none';frame.style.background='linear-gradient(135deg,#183c25,#74501c,#581f1b)';const heading=document.createElement('h1');heading.textContent='TELLSTREAM — SNAKES & LADDERS';heading.style.cssText='position:absolute;top:20%;width:100%;text-align:center;color:#ffe6a0;font:900 clamp(24px,5vw,80px) Arial';frame.appendChild(heading);
   text=document.createElement('div');text.className='start-countdown';frame.appendChild(text);
  }
  text.textContent=`Game starts in ${value}`;
@@ -402,7 +345,7 @@ async function startCountdown(){
  await sleep(900);
  l.replaceChildren();
  l.style.display='none';
- gameStarted=true;b.disabled=false;
+ gameStarted=true;b.disabled=!!window.CHUTES_MP?.active && window.CHUTES_MP.seat!==window.CHUTES_MP.state?.active_turn;
 }
 
 async function syncMultiplayerTurn(roll, movedPlayer, keepTurn=false){
