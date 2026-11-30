@@ -1,0 +1,10 @@
+/chutes/
+  Cache-Control: no-cache, must-revalidate
+/chutes/index.html
+  Cache-Control: no-cache, must-revalidate
+/chutes/game.js
+  Cache-Control: no-cache, must-revalidate
+/chutes/multiplayer.js
+  Cache-Control: no-cache, must-revalidate
+/chutes/imgs/premium-*
+  Cache-Control: no-cache, must-revalidate, no-transform
