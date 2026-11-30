@@ -18,3 +18,7 @@
 .start-screen{display:none}
 .start-countdown{top:50%;font:bold clamp(24px,4vw,48px) Georgia,serif;color:#ffda77}
 @media(max-aspect-ratio: 3/2){#boardScene{width:min(100vw,calc(100dvh - 125px));overflow:hidden}#playerStatusBar{left:4%;right:4%;top:auto;bottom:0;width:72%;height:7%;flex-direction:row;padding:0;gap:3px;border:0;background:none;box-shadow:none}#playerStatusBar:before{display:none}#playerStatusBar .player-status{flex:1;height:100%;min-width:0}#playerStatusBar .player-status-name{font-size:clamp(9px,2vw,15px)!important}#rollButton{left:auto;right:2%;bottom:0;width:20%;padding:6px;min-height:6%;font-size:clamp(10px,2vw,16px)}#game>.chutes-radio-remote{position:relative;top:auto;right:auto;margin:3px}#game{justify-content:center}}
+
+/* Keep both control columns within the actual viewport. */
+@media(min-aspect-ratio: 3/2){#boardScene{width:min(58vw,calc(100dvh - 65px))}#playerStatusBar{width:min(19vw,235px)}#rollButton{width:min(19vw,210px)}}
+#gameBackdrop{background:linear-gradient(90deg,#14271366,#14271322,#14271366),url('imgs/BG_.jpg') center/cover no-repeat}
