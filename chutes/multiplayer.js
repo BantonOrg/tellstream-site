@@ -66,12 +66,19 @@ function mpRenderSeating(){const ps=mpState.players||{},max=ps.settings?.max_pla
 async function mpToggleSeat(name){const ps=structuredClone(mpState.players),max=ps.settings?.max_players||4;let found=null;for(let i=2;i<=max;i++)if(ps['player'+i]?.name===name)found=i;if(found)ps['player'+found].name='Waiting...';else{let empty=null;for(let i=2;i<=max;i++)if(ps['player'+i]?.name==='Waiting...'){empty=i;break}if(!empty)return alert('All player seats are full.');ps['player'+empty].name=name}await mpUpdate({players:ps})}
 async function mpStart(){if(mpState?.players?.creator!==mpUser)return;const ps=structuredClone(mpState.players),max=ps.settings?.max_players||4;const active=[];for(let i=1;i<=max;i++)if(ps['player'+i]?.name&&ps['player'+i].name!=='Waiting...')active.push(i);if(active.length<2)return;const design=generateBoard();active.forEach(i=>{ps['player'+i].square=1;ps['player'+i].finished=false;ps['player'+i].finish_place=null});await mpUpdate({game_state:'playing',active_turn:active[0],players:ps,board_layout:design,finish_order:[],last_action:{type:'start',at:Date.now()}})}
 function mpLaunchGame(row){
+ // Never generate a different board independently on a guest device.
+ if(!row.board_layout?.traditional||!Array.isArray(row.board_layout.trees)||!Array.isArray(row.board_layout.diags)){
+  $('mpSeatHint').textContent='This room uses an older board. Please leave and create a new room.';
+  mpShow('seatingView');return;
+ }
  $('mpApp').classList.add('hidden-layout');$('game').classList.remove('hidden-layout');
  const roundAction=row.last_action||{};
  const roundStart=(roundAction.type==='start'||roundAction.type==='restart')?roundAction.at:null;
  const needsCountdown=!mpGameLaunched||(roundStart&&roundStart!==mpLastRoundStartAt);
  if(mpPendingRemote&&!needsCountdown){mpPendingSync=true;return}
- boardDesign=row.board_layout&&row.board_layout.trees?row.board_layout:generateBoard();renderDesign();
+ const sameLayout=JSON.stringify(boardDesign)===JSON.stringify(row.board_layout);
+ boardDesign=row.board_layout;
+ if(!sameLayout||needsCountdown)renderDesign();
  const ps=row.players||{},max=ps.settings?.max_players||4;
  players.forEach((p,i)=>{const rp=ps['player'+(i+1)];p.hidden=i>=max||!rp||rp.name==='Waiting...'||rp.name==='Not In Use';p.square=rp?.square||1;p.finished=!!rp?.finished;p.finishPlace=rp?.finish_place||null});
  finishCount=Math.max(0,...players.filter(p=>!p.hidden).map(p=>Number(p.finishPlace)||0));
@@ -130,7 +137,7 @@ function mpApplyTurn(row){
  if(mpPendingRemote){mpPendingSync=true;return}
  mpRenderPlayerStatus(row);const b=$('rollButton'),restart=$('restartButton'),leave=$('leaveFinishedButton');
  if(row.game_state==='finished'){b.disabled=true;b.textContent='GAME OVER';restart.hidden=false;leave.hidden=false;return}
- restart.hidden=true;leave.hidden=true;b.disabled=!mpSeat||mpSeat!==row.active_turn||players[mpSeat-1]?.finished;
+ restart.hidden=true;leave.hidden=true;b.disabled=rolling||!mpSeat||mpSeat!==row.active_turn||players[mpSeat-1]?.finished;
  b.textContent=mpSeat===row.active_turn?'ROLL':(mpSeat?'WAIT':'SPECTATING');
 }
 async function mpRestart(){
