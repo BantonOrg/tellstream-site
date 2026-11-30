@@ -47,28 +47,50 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>html,body{overflow:hidden!important}#mpApp{scrollbar-color:#647468 #171d19}</style>
-<link rel="preload" as="image" href="imgs/premium-frame-hd.webp">
+<link rel="preload" as="image" href="imgs/tropical-frame.svg">
+<link rel="preload" as="image" href="imgs/tropical-sunset.svg">
 <link rel="preload" as="image" href="imgs/premium-countdown-hd.webp">
 <link rel="preload" as="image" href="imgs/premium-tiles-hd.png">
 <link rel="preload" as="image" href="imgs/premium-snake-head-hd.png">
 <style>
-/* Reserve the frame and playfield for the artwork; controls have their own space. */
-#game{box-sizing:border-box;padding:52px 0 74px}
-#boardScene{width:min(100vw,calc(100vh - 126px));width:min(100vw,calc(100dvh - 126px));overflow:visible;background:transparent}
-#boardWorld{overflow:hidden;border-radius:6px;will-change:auto}
+/* Full-height board with a compact four-seat footer and a central clickable die. */
+#gameBackdrop{background:#643f32 url('imgs/tropical-sunset.svg') center/cover no-repeat}
+#game{box-sizing:border-box;padding:3px 0 var(--footer);--footer:clamp(45px,7dvh,76px)}
+#boardScene{width:min(calc(100vw - 12px),calc(100vh - 80px));width:min(calc(100vw - 12px),calc(100dvh - var(--footer) - 8px));overflow:visible;background:transparent;container-type:inline-size}
+#boardWorld{overflow:visible;border-radius:0;will-change:auto}
 #boardImage,.start-screen,#pitDiagLayer svg{image-rendering:auto}
-#playerStatusBar{left:0;transform:none;bottom:-62px;width:79%;height:46px;align-items:center}
-#rollButton{right:0;bottom:-62px;height:40px;min-height:40px;min-width:18%;padding:5px 12px}
-#restartButton,#leaveFinishedButton{bottom:-62px;height:40px;min-height:40px;padding:5px 9px}
+#boardScene::after{content:'';position:absolute;z-index:1;top:99%;height:calc(var(--footer) - 3px);left:1%;right:1%;border:2px solid #dcab49;border-radius:0 0 13px 13px;background:linear-gradient(115deg,#6b3311,#a86129 48%,#512408);box-shadow:inset 0 0 0 2px #68370e,0 3px 10px #0008;pointer-events:none}
+#playerStatusBar{left:2%;transform:none;top:100%;bottom:auto;width:96%;height:calc(var(--footer) - 7px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 13% minmax(0,1fr) minmax(0,1fr);gap:1%;align-items:center;padding:0 1%}
+#playerStatusBar .player-status{width:100%;max-width:none;height:76%;border:1px solid #dbab4a;border-radius:999px;background:linear-gradient(#633410,#201308);box-shadow:inset 0 0 0 1px #785016,0 2px 4px #0009}
+#playerStatusBar .player-status:nth-child(1){grid-column:1}
+#playerStatusBar .player-status:nth-child(2){grid-column:2}
+#playerStatusBar .player-status:nth-child(3){grid-column:4}
+#playerStatusBar .player-status:nth-child(4){grid-column:5}
+#playerStatusBar:has(.player-status:nth-child(2):last-child) .player-status:nth-child(1){grid-column:1/3}
+#playerStatusBar:has(.player-status:nth-child(2):last-child) .player-status:nth-child(2){grid-column:4/6}
+#playerStatusBar:has(.player-status:nth-child(3):last-child) .player-status:nth-child(3){grid-column:4/6}
+#playerStatusBar .player-status.active{border-color:var(--piece-glow);box-shadow:0 0 7px var(--piece-glow),0 2px 4px #0009}
+#playerStatusBar .player-status-piece-mask{left:3%;width:22%;height:100%;bottom:0}
+#playerStatusBar .player-status-piece{height:130%;top:0}
+#playerStatusBar .player-status-name{left:26%;right:4%;font-family:Arial,sans-serif}
+#rollButton{left:50%;right:auto;top:99%;bottom:auto;transform:translateX(-50%);width:13%;min-width:0;height:var(--footer);min-height:0;padding:0;border:0;border-radius:8px;box-shadow:none;font-size:0;line-height:0;color:transparent;background-color:transparent;background-image:var(--die-face),radial-gradient(ellipse,#bf8039 0%,#70400f 47%,#ffe2a1 51%,#aa6517 58%,#492308 62%,transparent 65%);background-size:contain,100% 37%;background-position:center top,center 94%;background-repeat:no-repeat;cursor:pointer;opacity:1;filter:drop-shadow(0 2px 3px #0008)}
+#rollButton{background-size:auto 78%,100% 37%}
+#rollButton:disabled{opacity:.85;cursor:default}
+#rollButton:not(:disabled):hover{filter:drop-shadow(0 0 5px #ffd568)}
+#rollButton:focus-visible{outline:2px solid #ffe5a5;outline-offset:1px}
+#rollButton.dice-in-flight{background-image:radial-gradient(ellipse,#bf8039 0%,#70400f 47%,#ffe2a1 51%,#aa6517 58%,#492308 62%,transparent 65%);background-size:100% 37%;background-position:center 94%}
+#rollButton.dice-hint::after{content:'Click dice to roll';position:absolute;top:39%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:98%;padding:3px 4px;border:1px solid #e8bb5c;border-radius:6px;background:#4c290eea;color:#ffe5a1;box-shadow:0 1px 4px #0008;font:700 clamp(8px,1.5cqw,14px)/1.1 Arial,sans-serif;text-align:center;white-space:normal;pointer-events:none}
+.extra-turn-banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:92%;width:max-content;padding:.38em .9em;border:3px solid #e9b549;border-radius:22px;background:linear-gradient(#19542b,#082c18);color:#ffe6a2;font:italic 700 clamp(17px,5cqw,45px)/1.15 Georgia,serif;text-align:center;white-space:nowrap;box-shadow:inset 0 0 0 2px #986216,0 0 24px #ffcf6559,0 5px 12px #0009;text-shadow:0 2px 2px #000;pointer-events:none}
+#restartButton,#leaveFinishedButton{top:100%;bottom:auto;height:calc(var(--footer) - 9px);min-height:0;padding:5px 9px}
 #restartButton{left:0}#leaveFinishedButton{right:0}
 #boardScene:has(#leaveFinishedButton:not([hidden])) #rollButton{display:none}
-#boardScene:has(#leaveFinishedButton:not([hidden])) #playerStatusBar{left:24%;width:52%}
-#boardScene:has(#leaveFinishedButton:not([hidden])) #restartButton,
-#boardScene:has(#leaveFinishedButton:not([hidden])) #leaveFinishedButton{max-width:23%;font-size:clamp(10px,1.3vw,18px)}
-#startOverlay{background:linear-gradient(rgba(5,12,7,.6),rgba(5,12,7,.87)),url('imgs/BG_.jpg') center/cover no-repeat}
+#boardScene:has(#leaveFinishedButton:not([hidden])) #playerStatusBar{left:24%;width:52%;display:flex}
+#boardScene:has(#leaveFinishedButton:not([hidden])) #restartButton,#boardScene:has(#leaveFinishedButton:not([hidden])) #leaveFinishedButton{max-width:23%;font-size:clamp(10px,1.3vw,18px)}
+#startOverlay{background:linear-gradient(rgba(5,12,7,.6),rgba(5,12,7,.87)),url('imgs/tropical-sunset.svg') center/cover no-repeat}
 .start-frame{width:min(100vw,177.7778vh);aspect-ratio:16/9}
 .start-countdown{top:80%;width:58%;font:700 clamp(15px,3.3vw,46px)/1.1 Georgia,serif;color:#ffe8a5;text-shadow:0 2px 2px #251300,0 4px 9px #000}
-@media(max-width:500px){#game{padding-top:44px;padding-bottom:74px}#boardScene{width:min(100vw,calc(100dvh - 118px))}#rollButton{font-size:12px;padding:4px 7px}#playerStatusBar{width:78%}}
+@media(max-aspect-ratio:1/1){#game{padding-top:43px}#boardScene{width:min(calc(100vw - 10px),calc(100dvh - var(--footer) - 48px))}}
+@media(max-width:500px){#game{--footer:49px}#playerStatusBar .player-status-name{left:23%;right:2%}#playerStatusBar .player-status-piece-mask{width:20%}}
 </style>
 </head>
 <body>
@@ -184,7 +206,7 @@
 </div>
   <div id="boardScene" aria-label="Snakes and Ladders board">
     <div id="boardWorld">
-      <img id="boardImage" src="imgs/premium-frame-hd.webp" alt="">
+      <img id="boardImage" src="imgs/tropical-frame.svg" alt="">
       <div id="pitDiagLayer" class="layer"></div>
       <div id="pitPieceLayer" class="layer"></div>
       <div id="pitExitLayer" class="layer"></div>
@@ -194,7 +216,7 @@
     <div id="dieLayer" class="screen-layer"></div>
     <div id="messageLayer" class="screen-layer"></div>
     <div id="playerStatusBar" aria-label="Players"></div>
-    <button id="rollButton" type="button" disabled>ROLL</button>
+    <button id="rollButton" type="button" aria-label="Roll dice" disabled>ROLL</button>
     <button id="restartButton" type="button" hidden>RESTART GAME</button>
     <button id="leaveFinishedButton" type="button" hidden>LEAVE GAME</button>
   </div>
