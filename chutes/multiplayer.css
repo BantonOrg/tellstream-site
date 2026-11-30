@@ -82,3 +82,15 @@
     #game > .chutes-radio-remote{top:6px;right:6px}
     #mpApp .chutes-radio-remote{margin-right:0}
 }
+
+/* Stacked lobby: scroll the entire panel, not a clipped viewport-height grid. */
+@media(max-width:900px){
+ #mpApp{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+ #mpApp .view-panel{height:auto;min-height:100%;overflow:visible;flex-shrink:0}
+ #mpApp .lobby-grid,#mpApp .seating-container{flex:0 0 auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
+ #mpApp .lobby-left-column{min-width:0}
+ #mpApp .lobby-chat-card,#mpApp .lobby-roster-card{height:auto!important;min-height:320px}
+ #mpApp .room-chat{height:320px;flex:0 0 auto!important;min-height:0}
+ #mpApp .chat-messages{min-height:0;overflow-y:auto}
+ #mpApp .lobby-header{flex-shrink:0}
+}
