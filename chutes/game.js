@@ -235,7 +235,7 @@ function renderDesign(){
   const points=snakeTrace(snake.square,snake.target,18),total=points.length-1;
   const ns=points.map((p,i)=>{
    const a=points[Math.max(0,i-1)],b=points[Math.min(total,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,q=i/total;
-   return {x:p.x,y:p.y,nx:-dy/d,ny:dx/d,angle:Math.atan2(dy,dx)*180/Math.PI,r:Math.max(2,(33+8*Math.sin(Math.PI*q))*Math.pow(1-q,.52))};
+   return {x:p.x,y:p.y,nx:-dy/d,ny:dx/d,angle:Math.atan2(dy,dx)*180/Math.PI,r:Math.max(2,(42+10*Math.sin(Math.PI*q))*Math.pow(1-q,.45))};
   });
   const g=el('g',{filter:'url(#artObjectShadow)'});
   const coord=(p,v)=>[(p.x+p.nx*p.r*v).toFixed(2),(p.y+p.ny*p.r*v).toFixed(2)].join(' ');
@@ -243,6 +243,15 @@ function renderDesign(){
   el('path',{d:strip(-1.03,1.03),fill:'#152d0e'},g);
   const bands=[[-1,-.79,'#795211'],[-.79,-.60,'#d8aa24'],[-.60,-.40,'#a9b637'],[-.40,-.15,'#56852b'],[-.15,.10,'#779f32'],[.10,.30,'#a8c658'],[.30,.50,'#6f9c35'],[.50,.72,'#3c6d24'],[.72,.90,'#254e1b'],[.90,1,'#163510']];
   for(const [lo,hi,color] of bands)el('path',{d:strip(lo,hi),fill:color},g);
+  // Selected snakes carry the red and gold bands seen in the original jungle art.
+  if(index%3!==0){
+   const patch=(from,to,lo,hi)=>{const section=ns.slice(Math.round(total*from),Math.round(total*to)+1);return 'M '+section.map(p=>coord(p,hi)).join(' L ')+' L '+section.slice().reverse().map(p=>coord(p,lo)).join(' L ')+' Z'};
+   for(const [from,to] of [[.28,.38],[.62,.72]]){
+    el('path',{d:patch(from-.035,to+.035,-.77,.76),fill:'#d6a52b',opacity:.76},g);
+    el('path',{d:patch(from,to,-.65,.69),fill:'#a92a20',opacity:.87},g);
+    el('path',{d:patch(from,to,-.19,.24),fill:'#e26f3b',opacity:.82},g);
+   }
+  }
   let scaleOutline='',scaleLight='',belly='';
   for(let i=2;i<total-1;i+=2){
    const p=ns[i],r=p.r;
@@ -263,12 +272,12 @@ function renderDesign(){
   el('path',{d:belly,fill:'none',stroke:'#7a5113','stroke-width':2.5,opacity:.65},g);
   const a=points[0],b=points[Math.min(5,total)],angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
   const hg=el('g',{transform:'translate('+a.x+' '+a.y+') rotate('+angle+')'},g);
-  el('image',{href:ART_HEAD,x:-97,y:-46,width:165,height:92,preserveAspectRatio:'none'},hg);
+  el('image',{href:ART_HEAD,x:-112,y:-57,width:198,height:110,preserveAspectRatio:'none'},hg);
  }
  boardDesign.diags.forEach(snakeAsset);
  for(const {n,x,y,i} of labels){
   const dark=i===0||i===3;
-  const label=el('text',{x:x+18,y:y+66,fill:dark?'#302014':'#fce4a3',stroke:dark?'#f1d79d':'#321e11','stroke-width':2.4,'paint-order':'stroke fill','font-size':61,'font-weight':900,'font-family':'Georgia,serif','stroke-linejoin':'round'});
+  const label=el('text',{x:x+15,y:y+78,fill:dark?'#302014':'#fff2bf',stroke:dark?'#f1d79d':'#321e11','stroke-width':3.8,'paint-order':'stroke fill','font-size':84,'font-weight':900,'font-family':'Georgia,serif','stroke-linejoin':'round'});
   label.textContent=n;
  }
 }
