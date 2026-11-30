@@ -32,7 +32,7 @@ function mpReceiveAnimation(action){
  if(!Number.isInteger(seat)||seat<1||seat>4||seat===mpSeat||!player)return;
  const occupant=mpState.players?.['player'+seat]?.name;
  if(!occupant||occupant==='Waiting...'||occupant==='Not In Use')return;
- if(!['roll','move','pit','direct','finish','extra'].includes(action.type))return;
+ if(!['roll','move','direct','finish','extra'].includes(action.type))return;
  mpPendingRemote++;
  mpAnimationChain=mpAnimationChain.then(async()=>{
   if(!mpRoom)return;
@@ -41,9 +41,6 @@ function mpReceiveAnimation(action){
    await beginActionCamera(new Map([[player.index,action.target]]));
    await moveTo(player,action.target);
    endActionCamera();
-  }
-  if(action.type==='pit'&&Number.isInteger(action.square)&&Number.isInteger(action.exitSquare)){
-   await pitAnimation(player,action.square,action.exitSquare,false);
   }
   if(action.type==='direct'&&Number.isInteger(action.target)&&action.target>=1&&action.target<=100){
    await assetMoveTo(player,action.target);
@@ -71,7 +68,7 @@ function mpLaunchGame(row){
  const roundStart=(roundAction.type==='start'||roundAction.type==='restart')?roundAction.at:null;
  const needsCountdown=!mpGameLaunched||(roundStart&&roundStart!==mpLastRoundStartAt);
  if(mpPendingRemote&&!needsCountdown){mpPendingSync=true;return}
- boardDesign=row.board_layout&&row.board_layout.trees?row.board_layout:generateBoard();renderDesign();
+ boardDesign=row.board_layout?.version===2?row.board_layout:generateBoard();renderDesign();
  const ps=row.players||{},max=ps.settings?.max_players||4;
  players.forEach((p,i)=>{const rp=ps['player'+(i+1)];p.hidden=i>=max||!rp||rp.name==='Waiting...'||rp.name==='Not In Use';p.square=rp?.square||1;p.finished=!!rp?.finished;p.finishPlace=rp?.finish_place||null});
  finishCount=Math.max(0,...players.filter(p=>!p.hidden).map(p=>Number(p.finishPlace)||0));
@@ -81,7 +78,7 @@ function mpLaunchGame(row){
  if(row.game_state==='finished'){
   gameStarted=false;b.disabled=true;b.textContent='GAME OVER';restart.hidden=false;leave.hidden=false;mpGameLaunched=true;return;
  }
- restart.hidden=true;leave.hidden=true;b.disabled=true;b.textContent=mpSeat===row.active_turn?'ROLL':(mpSeat?'WAIT':'SPECTATING');
+ restart.hidden=true;leave.hidden=true;b.disabled=true;b.textContent=mpSeat===row.active_turn?'ROLL DICE':(mpSeat?'WAIT':'SPECTATING');
  if(roundStart)mpLastRoundStartAt=roundStart;
  if(needsCountdown){
   mpGameLaunched=true;mpCountdownActive=true;gameStarted=false;
@@ -131,7 +128,7 @@ function mpApplyTurn(row){
  mpRenderPlayerStatus(row);const b=$('rollButton'),restart=$('restartButton'),leave=$('leaveFinishedButton');
  if(row.game_state==='finished'){b.disabled=true;b.textContent='GAME OVER';restart.hidden=false;leave.hidden=false;return}
  restart.hidden=true;leave.hidden=true;b.disabled=!mpSeat||mpSeat!==row.active_turn||players[mpSeat-1]?.finished;
- b.textContent=mpSeat===row.active_turn?'ROLL':(mpSeat?'WAIT':'SPECTATING');
+ b.textContent=mpSeat===row.active_turn?'ROLL DICE':(mpSeat?'WAIT':'SPECTATING');
 }
 async function mpRestart(){
  if(!mpRoom||!mpState||!mpSeat)return;
