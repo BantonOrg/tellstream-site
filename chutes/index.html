@@ -47,15 +47,16 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>html,body{overflow:hidden!important}#mpApp{scrollbar-color:#647468 #171d19}</style>
-<link rel="preload" as="image" href="imgs/premium-frame-hd.webp?v=0a7f40a">
-<link rel="preload" as="image" href="imgs/premium-countdown-hd.webp?v=0a7f40a">
-<link rel="preload" as="image" href="imgs/premium-tiles-hd.png?v=0a7f40a">
-<link rel="preload" as="image" href="imgs/premium-snake-head-hd.png?v=0a7f40a">
+<link rel="preload" as="image" href="imgs/premium-frame-hd.webp?v=20261130-hd-art3">
+<link rel="preload" as="image" href="imgs/premium-countdown-hd.webp?v=20261130-hd-art3">
+<link rel="preload" as="image" href="imgs/premium-tiles-hd.png?v=20261130-hd-art3">
+<link rel="preload" as="image" href="imgs/premium-snake-head-hd.png?v=20261130-hd-art3">
 <style>
 /* Reserve the frame and playfield for the artwork; controls have their own space. */
 #game{box-sizing:border-box;padding:52px 0 74px}
 #boardScene{width:min(100vw,calc(100vh - 126px));width:min(100vw,calc(100dvh - 126px));overflow:visible;background:transparent}
-#boardWorld{overflow:hidden;border-radius:6px}
+#boardWorld{overflow:hidden;border-radius:6px;will-change:auto}
+#boardImage,.start-screen,#pitDiagLayer svg{image-rendering:auto}
 #playerStatusBar{left:0;transform:none;bottom:-62px;width:79%;height:46px;align-items:center}
 #rollButton{right:0;bottom:-62px;height:40px;min-height:40px;min-width:18%;padding:5px 12px}
 #restartButton,#leaveFinishedButton{bottom:-62px;height:40px;min-height:40px;padding:5px 9px}
@@ -183,7 +184,7 @@
 </div>
   <div id="boardScene" aria-label="Snakes and Ladders board">
     <div id="boardWorld">
-      <img id="boardImage" src="imgs/premium-frame-hd.webp?v=0a7f40a" alt="">
+      <img id="boardImage" src="imgs/premium-frame-hd.webp?v=20261130-hd-art3" alt="">
       <div id="pitDiagLayer" class="layer"></div>
       <div id="pitPieceLayer" class="layer"></div>
       <div id="pitExitLayer" class="layer"></div>
@@ -199,7 +200,7 @@
   </div>
 </main>
 <div id="startOverlay" aria-hidden="true" style="display:none"></div>
-<script src="game.js?v=20261130-hd-art2"></script>
+<script src="game.js?v=20261130-hd-art3"></script>
 <script src="multiplayer.js?v=20261130-premium3d1"></script>
 <script src="radio-remote.js?v=20261125-radio1"></script>
 </body>
