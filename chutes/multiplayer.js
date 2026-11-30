@@ -88,7 +88,7 @@ function mpLaunchGame(row){
  if(row.game_state==='finished'){
   gameStarted=false;b.disabled=true;b.textContent='GAME OVER';restart.hidden=false;leave.hidden=false;mpGameLaunched=true;return;
  }
- restart.hidden=true;leave.hidden=true;b.disabled=true;b.textContent=mpSeat===row.active_turn?'ROLL':(mpSeat?'WAIT':'SPECTATING');
+ restart.hidden=true;leave.hidden=true;b.disabled=true;b.textContent=mpSeat===row.active_turn?'ROLL':(mpSeat?'WAIT':'SPECTATING');b.setAttribute('aria-label',mpSeat===row.active_turn?'Roll dice':(mpSeat?'Waiting for your turn':'Spectating'));
  if(roundStart)mpLastRoundStartAt=roundStart;
  if(needsCountdown){
   mpGameLaunched=true;mpCountdownActive=true;gameStarted=false;
@@ -138,7 +138,7 @@ function mpApplyTurn(row){
  mpRenderPlayerStatus(row);const b=$('rollButton'),restart=$('restartButton'),leave=$('leaveFinishedButton');
  if(row.game_state==='finished'){b.disabled=true;b.textContent='GAME OVER';restart.hidden=false;leave.hidden=false;return}
  restart.hidden=true;leave.hidden=true;b.disabled=rolling||!mpSeat||mpSeat!==row.active_turn||players[mpSeat-1]?.finished;
- b.textContent=mpSeat===row.active_turn?'ROLL':(mpSeat?'WAIT':'SPECTATING');
+ b.textContent=mpSeat===row.active_turn?'ROLL':(mpSeat?'WAIT':'SPECTATING');b.setAttribute('aria-label',mpSeat===row.active_turn?'Roll dice':(mpSeat?'Waiting for your turn':'Spectating'));refreshDiceHint();
 }
 async function mpRestart(){
  if(!mpRoom||!mpState||!mpSeat)return;
