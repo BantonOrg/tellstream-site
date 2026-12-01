@@ -264,3 +264,5 @@
     outline-offset: 3px;
 }
 .dj-showcase-flyer-trigger img { width: 100%; height: auto; }
+
+.dj-showcase-shows{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;text-align:center}.dj-showcase-shows li{border-top:1px solid #ffffff19;padding:6px 2px 0;min-width:0;overflow-wrap:anywhere}.dj-showcase-shows strong,.dj-showcase-shows span{display:block;font-size:clamp(10px,1.1vw,14px);line-height:1.35}.dj-showcase-shows strong{color:#fff;font-weight:650}.dj-showcase-shows span{color:#b6d4e1}@media(max-width:700px){.dj-showcase-shows strong,.dj-showcase-shows span{font-size:clamp(9px,2.5vw,12px)}}

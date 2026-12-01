@@ -1,32 +1,25 @@
 import { resolveScheduledDjLabel, isRetiredPresenter } from './dj-logo-filename-fix.js?v=20261125-djremoval1';
 
+import { convertWeeklySlot } from './schedule-local-time.js';
+
 // TellStream DJ showcase: scheduled presenters and existing on-air images only.
 // No hard-coded roster, generated portraits, or dependency on the poster asset.
-export function getScheduledPresenterNames(rows, resolveLogoFilename) {
-    const days = new Set(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);
-    const names = new Map();
-    for (const row of rows || []) {
-        if (!days.has(String(row.day_of_week || '').trim().toLowerCase())) continue;
-        if (!String(row.start_time || '').trim()) continue;
-
-        const raw = String(row.dj_name || '').trim()
-            .replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
-        const resolved = resolveScheduledDjLabel(raw);
-        if (isRetiredPresenter(resolved)) continue;
-        const words = resolved.split(/\s+/).filter(Boolean);
-        // Never create a single-name DJ. Only documented legacy records are repaired.
-        if (words.length < 2) continue;
-        const name = words.slice(0, 2).join(' ');
-        if (/^tellstream(?:\s+non)?$/i.test(name)) continue;
-
-        // Aliases must collapse to one entry sharing the same photograph.
-        const filename = resolveLogoFilename(name);
-        const key = (filename || name).toLocaleLowerCase('en-GB');
-        if (!names.has(key)) names.set(key, name);
-    }
-    return Array.from(names.values())
-        .sort((a, b) => a.localeCompare(b, 'en-GB', { sensitivity: 'base' }));
+export function getScheduledPresenters(rows,resolveLogoFilename,zone,now=new Date()){
+ const map=new Map();
+ for(const row of rows||[]){
+  const slot=convertWeeklySlot(row,zone,now);if(!slot)continue;
+  const raw=String(row.dj_name||'').trim().replace(/_/g,' ').replace(/([a-z0-9])([A-Z])/g,'$1 $2');
+  const resolved=resolveScheduledDjLabel(raw);if(isRetiredPresenter(resolved))continue;
+  const words=resolved.split(/\s+/).filter(Boolean);if(words.length<2)continue;
+  const name=words.slice(0,2).join(' ');if(/^tellstream(?:\s+non)?$/i.test(name))continue;
+  const key=(resolveLogoFilename(name)||name).toLocaleLowerCase('en-GB');
+  if(!map.has(key))map.set(key,{name,shows:[]});
+  const title=String(row.show_name||row.show_title||words.slice(2).join(' ')).trim().replace(/^[-–—:]+\s*/,'');
+  const shows=map.get(key).shows;if(!shows.some(s=>s.title===title&&s.day===slot.day&&s.start===slot.start&&s.end===slot.end&&s.endDay===slot.endDay))shows.push({title,...slot});
+ }
+ return [...map.values()].map(p=>({...p,shows:p.shows.sort((a,b)=>a.sort-b.sort)})).sort((a,b)=>a.name.localeCompare(b.name,'en-GB',{sensitivity:'base'}));
 }
+export function getScheduledPresenterNames(rows,resolveLogoFilename){return getScheduledPresenters(rows,resolveLogoFilename).map(p=>p.name)}
 
 export function initDjsShowcase({ client, resolveLogoFilename }) {
     const button = document.getElementById('djShowcaseOpenButton');
@@ -57,7 +50,7 @@ export function initDjsShowcase({ client, resolveLogoFilename }) {
     h2.textContent = 'MEET THE DJs';
     const subtitle = document.createElement('p');
     subtitle.className = 'dj-showcase-subtitle';
-    subtitle.textContent = 'The people behind the music · Updated from the weekly schedule';
+    subtitle.textContent = 'The people behind the music · Weekly shows in your local time';
     headingText.append(kicker, h2, subtitle);
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
@@ -121,7 +114,7 @@ export function initDjsShowcase({ client, resolveLogoFilename }) {
         const count = presenters.length;
         status.textContent = count + ' current presenter' + (count === 1 ? '' : 's') + ' · Weekly schedule';
 
-        for (const name of presenters) {
+        for (const {name,shows} of presenters) {
             const card = document.createElement('article');
             card.className = 'dj-showcase-card';
             const media = document.createElement('div');
@@ -132,8 +125,16 @@ export function initDjsShowcase({ client, resolveLogoFilename }) {
             title.textContent = name;
             const descriptor = document.createElement('div');
             descriptor.className = 'dj-showcase-card-caption';
-            descriptor.textContent = 'TELLSTREAM DJ';
-            card.append(media, title, descriptor);
+            descriptor.textContent = 'WEEKLY SHOWS';
+            const list=document.createElement('ul');list.className='dj-showcase-shows';
+            for(const show of shows){
+                const li=document.createElement('li');
+                if(show.title){const label=document.createElement('strong');label.textContent=show.title;li.append(label)}
+                const time=document.createElement('span');
+                time.textContent=show.day+' · '+show.start+(show.end?' – '+(show.endDay!==show.day?show.endDay.slice(0,3)+' ':'')+show.end:'');
+                li.append(time);list.append(li);
+            }
+            card.append(media,title,descriptor,list);
             grid.append(card);
         }
     }
@@ -144,11 +145,11 @@ export function initDjsShowcase({ client, resolveLogoFilename }) {
         }
         try {
             const response = await client.from('master_schedule')
-                .select('dj_name,day_of_week,start_time');
+                .select('*');
             if (request !== generation) return;
             if (response.error) throw response.error;
 
-            presenters = getScheduledPresenterNames(response.data, resolveLogoFilename);
+            presenters = getScheduledPresenters(response.data, resolveLogoFilename);
             hasLoaded = true;
             render(Date.now());
         } catch (error) {

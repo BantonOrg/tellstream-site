@@ -1,4 +1,5 @@
-import { initDjsShowcase } from './dj-showcase.js?v=20261125-djremoval1';
+import { initDjsShowcase } from './dj-showcase.js';
+import { convertWeeklySlot } from './schedule-local-time.js';
 import { resolveDjShowcaseLogoFile, resolveScheduledDjLabel, isRetiredPresenter } from './dj-logo-filename-fix.js?v=20261125-djremoval1';
 
 const SUPABASE_URL = "https://vegwferwmyuunwvfqpsf.supabase.co";
@@ -1972,30 +1973,10 @@ async function fetchAndRenderWeeklyTimetable() {
 
             if (isRetiredPresenter(currentDJ)) return; // Exclude retired temporary covers as well.
 
-            // Break raw database values ('2000') into numbers
-            const startHours = parseInt(item.start_time.substring(0, 2), 10);
-            const startMins = parseInt(item.start_time.substring(2, 4), 10);
-            const endHours = parseInt(item.end_time.substring(0, 2), 10);
-            const endMins = parseInt(item.end_time.substring(2, 4), 10);
-
-            // Establish dates pinned to Europe/London
-            const baseDate = new Date();
-            const currentDayIndex = baseDate.getDay();
-            const targetDayIndex = dayOrder[item.day_of_week.toLowerCase()];
-            let dayDiff = targetDayIndex - currentDayIndex;
-
-            baseDate.setDate(baseDate.getDate() + dayDiff);
-
-            const ukStart = new Date(baseDate.toLocaleString('en-US', { timeZone: 'Europe/London' }));
-            ukStart.setHours(startHours, startMins, 0, 0);
-
-            const ukEnd = new Date(baseDate.toLocaleString('en-US', { timeZone: 'Europe/London' }));
-            ukEnd.setHours(endHours, endMins, 0, 0);
-
-            // Shift everything cleanly to the user's local zone
-            const localDayStr = ukStart.toLocaleDateString('en-US', { timeZone: userTimeZone, weekday: 'long' });
-            const localStartStr = ukStart.toLocaleTimeString('en-GB', { timeZone: userTimeZone, hour: '2-digit', minute: '2-digit', hour12: false });
-            const localEndStr = ukEnd.toLocaleTimeString('en-GB', { timeZone: userTimeZone, hour: '2-digit', minute: '2-digit', hour12: false });
+            const localSlot=convertWeeklySlot(item,userTimeZone);
+            if(!localSlot)return;
+            const localDayStr=localSlot.day,localStartStr=localSlot.start;
+            const localEndStr=localSlot.end&&localSlot.endDay!==localSlot.day?localSlot.endDay.slice(0,3)+' '+localSlot.end:localSlot.end;
 
             const localDayLower = localDayStr.toLowerCase();
             if (groupedByDay[localDayLower]) {
