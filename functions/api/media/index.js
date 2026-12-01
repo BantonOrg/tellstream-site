@@ -289,3 +289,6 @@ export async function onRequestDelete(context) {
         return reply({ ok: true });
     } catch (_) { return fail('Could not delete photo', 503); }
 }
+
+// Reuse existing password-verified authorization and R2 delivery.
+export { authenticated, credentials, database, query, reply, fail, sameOrigin, imageKind, publicUrl, putFile };

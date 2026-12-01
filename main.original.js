@@ -1,5 +1,6 @@
 import { initDjsShowcase } from './dj-showcase.js';
 import { convertWeeklySlot } from './schedule-local-time.js';
+import { createChatProfileCard } from './chat-profile-card.js';
 import { resolveDjShowcaseLogoFile, resolveScheduledDjLabel, isRetiredPresenter } from './dj-logo-filename-fix.js?v=20261125-djremoval1';
 
 const SUPABASE_URL = "https://vegwferwmyuunwvfqpsf.supabase.co";
@@ -1475,7 +1476,8 @@ function appendMessage(data) {
         if (profile.hover_title) hoverAttribute = `title="${escapeHTML(profile.hover_title)}"`;
     }
 
-    msgDiv.innerHTML = `<div class="user ${nameClass}" ${hoverAttribute} style="cursor:pointer;" onclick="openProfileCard('${escapeHTML(data.username)}')">${escapeHTML(getDisplayName(data.username))}</div><div>${messageContent}</div>`;
+    msgDiv.innerHTML = `<div class="user ${nameClass}" ${hoverAttribute}>${escapeHTML(getDisplayName(data.username))}</div><div>${messageContent}</div>`;
+    attachChatProfileName(msgDiv.firstElementChild,data.username);
     chatBox.appendChild(msgDiv);
     anchorChatToBottom();
     while (chatBox.children.length > 50) chatBox.removeChild(chatBox.firstChild);
@@ -2342,135 +2344,24 @@ async function saveProfileChanges() {
 
 
 
-async function openProfileCard(targetUsernameInput) {
-    const modal = document.getElementById('profileCardModal');
-    if (!modal) return;
-
-    // Resolve casing case-insensitively using profilesCache
-    const matchedKey = Object.keys(profilesCache).find(k => k.toLowerCase() === targetUsernameInput.toLowerCase());
-    const targetUsername = matchedKey || targetUsernameInput;
-
-    const currentUser = usernameInput.value.trim();
-
-    // Set loading/default values
-    document.getElementById('profileCardUsername').innerText = getDisplayName(targetUsername);
-    const avatarImg = document.getElementById('profileCardAvatar');
-    avatarImg.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23444'/><text x='50' y='60' font-size='30' font-family='sans-serif' text-anchor='middle' fill='%23fff'>?</text></svg>";
-
-    const levelSpan = document.getElementById('profileCardLevel');
-    const profile = profilesCache[targetUsername];
-
-    const vipBadge = document.getElementById('profileCardVipBadge');
-    if (vipBadge) {
-        if (isUserVip(profile)) {
-            vipBadge.style.display = 'inline-block';
-            if (profile && profile.hover_title && profile.hover_title.toUpperCase().startsWith('VIP|')) {
-                const expiryStr = profile.hover_title.substring(4);
-                if (expiryStr !== 'permanent') {
-                    const expiryDate = new Date(expiryStr);
-                    vipBadge.title = "Expires: " + expiryDate.toLocaleDateString();
-                } else {
-                    vipBadge.title = "Permanent VIP";
-                }
-            } else {
-                const pLevel = parseInt(profile?.power_level || 0);
-                if (pLevel >= 1) {
-                    vipBadge.title = "VIP by Default";
-                } else {
-                    vipBadge.title = "Permanent VIP";
-                }
-            }
-        } else {
-            vipBadge.style.display = 'none';
-        }
-    }
-
-    let levelText = "Registered Member";
-    let levelStyle = "background:rgba(34,229,50,0.15); color:#22e532;";
-
-    if (profile) {
-        const pLevel = parseInt(profile.power_level || 0);
-        if (pLevel >= 2) {
-            levelText = "Station Admin";
-            levelStyle = "background:rgba(255,51,83,0.15); color:#ff3353;";
-        } else if (pLevel === 1) {
-            levelText = "DJ / Selector";
-            levelStyle = "background:rgba(255,221,26,0.15); color:#ffdd1a;";
-        }
-    }
-    levelSpan.innerText = levelText;
-    levelSpan.style = levelStyle;
-
-    // Clear details first
-    document.getElementById('profileCardLocation').innerText = "Hidden";
-    document.getElementById('profileCardSocials').innerText = "Hidden";
-    document.getElementById('profileCardBio').innerText = "This user hasn't written a bio yet.";
-
-    const actionsDiv = document.getElementById('profileCardActions');
-    actionsDiv.innerHTML = ""; // Clear actions
-
-    // Show modal
-    modal.style.display = "flex";
-
-    // Query profile details from DB
-    try {
-        const { data, error } = await supabase_db.from('secured_profiles')
-            .select('location, socials, bio, profile_visibility, avatar_url')
-            .eq('username', targetUsername)
-            .single();
-
-        if (data && !error) {
-            if (data.avatar_url) avatarImg.src = await window.TellStreamHostedMedia.resolveUrl('flyers', data.avatar_url);
-
-            // Check visibility (everyone = Public, everything else = Private)
-            const visibility = data.profile_visibility || 'everyone';
-            let allowedToSee = false;
-
-            if (visibility === 'everyone' || targetUsername === currentUser) {
-                allowedToSee = true;
-            }
-
-            if (allowedToSee) {
-                document.getElementById('profileCardLocation').innerText = data.location || "Not specified";
-                document.getElementById('profileCardSocials').innerText = data.socials || "Not specified";
-                document.getElementById('profileCardBio').innerText = data.bio || "No bio written.";
-            } else {
-                document.getElementById('profileCardLocation').innerText = "Private Profile";
-                document.getElementById('profileCardSocials').innerText = "Private Profile";
-                document.getElementById('profileCardBio').innerText = "Private Profile details.";
-            }
-        }
-    } catch (e) {
-        console.error(e);
-    }
-
-    // Insert actions
-    if (targetUsername !== currentUser && isCurrentUserVerified) {
-        const dmBtn = document.createElement('button');
-        dmBtn.className = "drawer-action-inline-btn btn-green";
-        dmBtn.innerText = "Message";
-        dmBtn.onclick = () => {
-            closeProfileCard();
-            openPrivateChatTab(targetUsername);
-        };
-        actionsDiv.appendChild(dmBtn);
-    }
-
-    if (profile) {
-        const webBtn = document.createElement('button');
-        webBtn.className = "drawer-action-inline-btn btn-green";
-        webBtn.innerText = "Webpage";
-        webBtn.onclick = () => {
-            closeProfileCard();
-            window.open(`profile.html?user=${encodeURIComponent(targetUsername)}`, '_blank');
-        };
-        actionsDiv.appendChild(webBtn);
-    }
-}
-
-function closeProfileCard() {
-    const modal = document.getElementById('profileCardModal');
-    if (modal) modal.style.display = "none";
+const chatProfileCard = createChatProfileCard({
+    resolveRegistered: name => Object.keys(profilesCache).find(k=>k.toLowerCase()===String(name).toLowerCase()),
+    ownCredentials: name => {
+        const active=localStorage.getItem('tellstream_active_user'), current=usernameInput.value.trim();
+        const saved=localStorage.getItem('tellstream_saved_username'), password=localStorage.getItem('tellstream_key_'+name);
+        return isCurrentUserVerified && current===name && saved===name && active===name && password ? {username:name,password} : null;
+    },
+    canMessage: name => isCurrentUserVerified && usernameInput.value.trim()!==name && localStorage.getItem('tellstream_active_user')===usernameInput.value.trim(),
+    message: name => openPrivateChatTab(name)
+});
+function openProfileCard(name){return chatProfileCard.open(name)}
+function closeProfileCard(){chatProfileCard.close()}
+function attachChatProfileName(node,name){
+    const registered=Object.keys(profilesCache).find(k=>k.toLowerCase()===String(name).toLowerCase());
+    if(!registered)return;
+    node.classList.add('chat-member-link');node.tabIndex=0;node.setAttribute('role','button');
+    node.addEventListener('click',()=>openProfileCard(registered));
+    node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProfileCard(registered)}});
 }
 
 function switchChatMode(mode) {
@@ -2622,7 +2513,7 @@ function appendPrivateMessage(msg) {
     messageContent = messageContent.replace(/:([a-zA-Z0-9_-]+):/g, (match, code) => {
         const lowerCode = code.toLowerCase();
         if (window.emojiMapping && window.emojiMapping[lowerCode]) {
-            return `<img src="\${imgBaseUrl}\${window.emojiMapping[lowerCode]}" alt="\${code}" style="max-height: 48px; vertical-align: middle; margin: 2px; border-radius: 4px;">`;
+            return `<img src="${imgBaseUrl}${window.emojiMapping[lowerCode]}" alt="${code}" style="max-height: 48px; vertical-align: middle; margin: 2px; border-radius: 4px;">`;
         }
         return match;
     });
@@ -2636,10 +2527,11 @@ function appendPrivateMessage(msg) {
         if (pLevel >= 2) nameClass = "user-admin";
         else if (pLevel === 1) nameClass = "user-selector";
         else nameClass = "user-registered";
-        if (profile.hover_title) hoverAttribute = `title="\${escapeHTML(profile.hover_title)}"`;
+        if (profile.hover_title) hoverAttribute = `title="${escapeHTML(profile.hover_title)}"`;
     }
 
-    msgDiv.innerHTML = `<div class="user \${nameClass}" \${hoverAttribute} style="cursor:pointer;" onclick="openProfileCard('\${escapeHTML(msg.sender)}')">\${escapeHTML(getDisplayName(msg.sender))}</div><div>\${messageContent}</div>`;
+    msgDiv.innerHTML = `<div class="user ${nameClass}" ${hoverAttribute}>${escapeHTML(getDisplayName(msg.sender))}</div><div>${messageContent}</div>`;
+    attachChatProfileName(msgDiv.firstElementChild,msg.sender);
     chatBox.appendChild(msgDiv);
     anchorChatToBottom();
     while (chatBox.children.length > 50) chatBox.removeChild(chatBox.firstChild);

@@ -17,6 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <link rel="stylesheet" href="style.css?v=20261126-threecard-images1">
     <link rel="stylesheet" href="dj-showcase.css">
+    <link rel="stylesheet" href="chat-profile-card.css">
 <link rel="icon" type="image/png" sizes="180x180" href="/ico.png">
 </head>
 
@@ -302,9 +303,6 @@
                         <div class="lock-toggle-stack">
                             <button class="lock-toggle-btn" id="lockStatusBtn" onclick="toggleSecurityDrawer()"
                                 title="Register or sign in to your chat name">🔒</button>
-                            <button class="lock-toggle-btn" id="fambilyDrawerBtn" onclick="toggleFambilyDrawer()"
-                                title="Profile Settings"
-                                style="background:rgba(34,229,50,0.1); border:1px solid rgba(34,229,50,0.3); color:#22e532;">💚</button>
                         </div>
                         <textarea id="messageInput" placeholder="Type a message..." maxlength="333"></textarea>
                     </div>
@@ -374,44 +372,23 @@
             scrolling="no"></iframe>
     </div>
 
-    <!-- User Profile Card Modal -->
-    <div class="profile-card-modal-overlay" id="profileCardModal" onclick="closeProfileCard()"
-        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; z-index:100000; background:rgba(0,0,0,0.6); align-items:center; justify-content:center;">
-        <div class="profile-card-card" onclick="event.stopPropagation();"
-            style="background:#18181a; border:1px solid rgba(34,229,50,0.2); width:320px; border-radius:8px; padding:20px; position:relative; box-shadow:0 8px 32px rgba(0,0,0,0.5);">
-            <button onclick="closeProfileCard()"
-                style="position:absolute; top:10px; right:10px; background:none; border:none; color:#888; font-size:1.1rem; cursor:pointer; line-height:1;">×</button>
-            <div style="display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;">
-                <div style="position:relative; display:flex; align-items:center; justify-content:center; width:100%;">
-                    <img id="profileCardAvatar" src=""
-                        style="width:80px; height:80px; border-radius:50%; border:2px solid #22e532; object-fit:cover; background:#222;">
-                    <img id="profileCardVipBadge" src="/src/assets/vip1.png"
-                        style="display:none; position:absolute; left:calc(50% - 101px); top:50%; transform:translateY(-50%); width:55px; height:auto; object-fit:contain;" alt="VIP">
-                </div>
-                <div>
-                    <h3 id="profileCardUsername" style="margin:0; color:#fff; font-size:1.2rem;"></h3>
-                    <span id="profileCardLevel"
-                        style="font-size:0.7rem; padding:2px 6px; border-radius:4px; font-weight:bold; text-transform:uppercase; margin-top:4px; display:inline-block;"></span>
-                </div>
-                <div id="profileCardDetailsContainer"
-                    style="width:100%; border-top:1px solid rgba(255,255,255,0.05); padding-top:10px; margin-top:5px; text-align:left; display:flex; flex-direction:column; gap:6px;">
-                    <div><span style="font-size:0.7rem; color:#666; display:block;">Location</span><span
-                            id="profileCardLocation" style="font-size:0.85rem; color:#ccc;"></span></div>
-                    <div><span style="font-size:0.7rem; color:#666; display:block;">Socials</span><span
-                            id="profileCardSocials" style="font-size:0.85rem; color:#ccc;"></span></div>
-                    <div><span style="font-size:0.7rem; color:#666; display:block;">Bio</span>
-                        <p id="profileCardBio"
-                            style="font-size:0.85rem; color:#ccc; margin:0; white-space:pre-wrap; word-break:break-word;">
-                        </p>
-                    </div>
-                </div>
-                <div id="profileCardActions"
-                    style="width:100%; border-top:1px solid rgba(255,255,255,0.05); padding-top:10px; margin-top:5px; display:flex; gap:6px; justify-content:center;">
-                    <!-- Action buttons dynamically inserted (Add Fambily, Message, Block) -->
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- Compact member profile -->
+    <dialog id="profileCardModal" class="chat-member-card" aria-labelledby="profileCardUsername">
+        <button type="button" id="profileCardClose" class="chat-member-close" aria-label="Close profile">×</button>
+        <h3 id="profileCardUsername"></h3>
+        <div class="chat-member-photo"><img id="profileCardAvatar" alt="Profile picture" hidden><span id="profileCardPlaceholder">No profile picture</span></div>
+        <p id="profileCardStatus" class="chat-member-status"></p>
+        <p id="profileCardFeedback" role="status"></p>
+        <div class="chat-member-actions"><button type="button" id="profileCardEdit" hidden>Edit Profile</button><button type="button" id="profileCardMessage" hidden>Message</button></div>
+        <form id="profileCardForm" hidden>
+            <label for="profileCardPhotoInput">Profile picture</label>
+            <input type="file" id="profileCardPhotoInput" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+            <button type="button" id="profileCardRemove">Remove picture</button>
+            <label for="profileCardStatusInput">Status (200 characters)</label>
+            <textarea id="profileCardStatusInput" maxlength="200" rows="3"></textarea>
+            <div class="chat-member-actions"><button type="submit" id="profileCardSave">Save</button><button type="button" id="profileCardCancel">Cancel</button></div>
+        </form>
+    </dialog>
 
     <!-- Privacy Policy Overlay Modal -->
     <div class="privacy-overlay" id="privacy-overlay" onclick="closePrivacyModal()">
